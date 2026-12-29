@@ -1,0 +1,233 @@
+rules_version = '2';
+// ClassCue · single tutor · default Firestore Standard database.
+// settings/tutor     {uid: string, name: string}, provisioned only by the project owner.
+// settings/calendar  {revision: int}, a version for serializing tutor-side scheduling.
+// students/{uid}     {id: string, name: string, createdAt: timestamp}. No credentials.
+// sessions/{uid}     {authTime: int, key: string, enabled: bool, role: string}.
+// slots/{startMs}    {start: timestamp, end: timestamp, everyone: bool, edition: UUID, count: 0|1}.
+// grants/{startMs_uid} {slotId: string, uid: string, start: timestamp, edition: UUID}.
+// The same edition must be present on the live slot, so replaced slots cannot inherit old grants.
+// bookings/{startMs} {uid: string, start: timestamp, bookedAt: timestamp, comment: string}.
+// alerts/{startMs_uid} {uid, slotId, start, changedAt: timestamp, kind: booked|cancelled}.
+// receipts/{uid} {seenAt: timestamp}, private read-through time for the in-app bell.
+// All fields required. A booking document is private and immutable until cancellation.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+    function isOwner(uid) { return isAuthenticated() && request.auth.uid == uid; }
+    function uidUnchanged() { return request.resource.data.uid == resource.data.uid; }
+    function uidNotModified() { return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid']); }
+    function fields(d, keys) { return d.keys().hasAll(keys) && d.keys().hasOnly(keys); }
+    function validUid(uid) {
+      return uid is string && uid.matches('^[A-Za-z0-9_-]{1,128}$');
+    }
+    function enrolled(role) {
+      let uid = request.auth.uid;
+      return (role == 'tutor' && get(/databases/$(database)/documents/settings/tutor).data.uid == uid)
+        || (role == 'student' && request.auth.token.email ==
+          get(/databases/$(database)/documents/students/$(uid)).data.id + '@students.classcue.invalid');
+    }
+    function active(role) {
+      let session = get(/databases/$(database)/documents/sessions/$(request.auth.uid)).data;
+      return session.enabled && session.role == role
+        && session.authTime == request.auth.token.auth_time && enrolled(role);
+    }
+    function tutor() { return isAuthenticated() && active('tutor'); }
+    function student() { return isAuthenticated() && active('student'); }
+    // Saturday 00:00 Asia/Dhaka is Friday 18:00 UTC. First such boundary
+    // since the Unix epoch = 151200000 ms. The server clock governs reads.
+    function visibleWeek(d) {
+      let ms = request.time.toMillis();
+      return d.start >= timestamp.value(ms - ((ms - 151200000) % 604800000));
+    }
+    function privateRow(d) {
+      return tutor() || (student() && isOwner(d.uid) && visibleWeek(d));
+    }
+
+    // Only a more recent password sign-in can take over. Sign-out leaves a
+    // tombstone so an older bearer token cannot re-create a session.
+    function validSession(d) {
+      return fields(d,['authTime','key','enabled','role'])
+        && d.authTime is int && d.authTime == request.auth.token.auth_time
+        && d.key is string && d.key.matches('^[a-f0-9-]{36}$')
+        && d.enabled is bool && d.role in ['tutor','student'] && enrolled(d.role);
+    }
+    function newLogin(d) {
+      return d.enabled && request.time.toMillis() - d.authTime * 1000 < 300000
+        && d.authTime * 1000 <= request.time.toMillis() + 5000;
+    }
+    match /sessions/{uid} {
+      // A stale client can observe its own non-sensitive marker to exit the UI.
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid) && validSession(request.resource.data) && newLogin(request.resource.data);
+      allow update: if isOwner(uid) && validSession(request.resource.data) && (
+        (newLogin(request.resource.data) && request.resource.data.authTime > resource.data.authTime)
+        || (resource.data.enabled && !request.resource.data.enabled
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['enabled']))
+      );
+    }
+
+    match /settings/tutor {
+      allow get: if tutor();
+    }
+    // Set by the project owner in the console, never included in the static app.
+    match /settings/contact {
+      allow get: if tutor() || student();
+    }
+    function validVersion(d) {
+      return fields(d,['revision']) && d.revision is int && d.revision > 0 && d.revision <= 2147483647;
+    }
+    match /settings/calendar {
+      allow get: if tutor();
+      allow create: if tutor() && validVersion(request.resource.data) && request.resource.data.revision == 1;
+      allow update: if tutor() && validVersion(request.resource.data)
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
+    function validStudent(d) {
+      return fields(d,['name','id','createdAt']) && d.name is string
+        && d.name.size() > 0 && d.name.size() <= 60 && d.id is string
+        && d.id.matches('^[a-z0-9][a-z0-9_-]{2,23}$') && d.id != 'tutor' && d.createdAt == request.time;
+    }
+    match /students/{uid} {
+      allow read: if tutor() || (isOwner(uid) && student());
+      allow create: if tutor() && validUid(uid) && !isOwner(uid) && validStudent(request.resource.data);
+    }
+    function validGrant(g, id) {
+      let slot = getAfter(/databases/$(database)/documents/slots/$(g.slotId)).data;
+      return fields(g,['slotId','uid','start','edition']) && validUid(g.uid)
+        && g.slotId is string && g.slotId.matches('^[0-9]{13}$')
+        && id == g.slotId + '_' + g.uid && g.start == slot.start && slot.start > request.time
+        && g.edition == slot.edition && !slot.everyone && slot.count == 0;
+    }
+    match /grants/{id} {
+      allow read: if privateRow(resource.data);
+      allow create: if tutor() && validGrant(request.resource.data,id);
+      allow update: if tutor() && uidUnchanged() && validGrant(request.resource.data,id);
+      allow delete: if tutor() && resource.data.start > request.time
+        && get(/databases/$(database)/documents/slots/$(resource.data.slotId)).data.count == 0;
+    }
+    function allowed(s,id) {
+      let grantId = id + '_' + request.auth.uid;
+      return s.everyone == true || get(/databases/$(database)/documents/grants/$(grantId)).data.edition == s.edition;
+    }
+    function validSlot(s, id) {
+      return fields(s,['start','end','everyone','edition','count'])
+        && s.start is timestamp && s.end is timestamp && s.start > request.time
+        && s.start == timestamp.value(s.start.toMillis()) && s.end == timestamp.value(s.end.toMillis())
+        && id.matches('^[0-9]{13}$') && string(s.start.toMillis()) == id
+        && s.start.toMillis() % 60000 == 0 && s.end.toMillis() % 60000 == 0
+        && s.end > s.start && s.end <= s.start + duration.value(6,'h')
+        && (s.start + duration.value(6,'h')).date() == (s.end + duration.value(6,'h')).date()
+        && s.count is int && s.count in [0,1] && s.everyone is bool
+        && s.edition is string && s.edition.matches('^[a-f0-9-]{36}$');
+    }
+    function changeCount(id, before, after) {
+      let book = /databases/$(database)/documents/bookings/$(id);
+      return allowed(before,id) && after.diff(before).affectedKeys().hasOnly(['count'])
+        && ((before.count == 0 && after.count == 1 && !exists(book)
+              && getAfter(book).data.uid == request.auth.uid)
+          || (before.count == 1 && after.count == 0 && get(book).data.uid == request.auth.uid
+              && !existsAfter(book)));
+    }
+    match /slots/{id} {
+      allow get: if tutor() || (student() && visibleWeek(resource.data) && allowed(resource.data,id));
+      allow list: if tutor() || (student() && visibleWeek(resource.data) && resource.data.everyone == true);
+      allow create: if tutor() && validSlot(request.resource.data,id) && request.resource.data.count == 0;
+      allow update: if validSlot(request.resource.data,id) && uidNotModified() && (
+        (tutor() && resource.data.count == 0 && request.resource.data.count == 0
+          && request.resource.data.start == resource.data.start)
+        || (student() && changeCount(id,resource.data,request.resource.data))
+      );
+      allow delete: if tutor() && resource.data.start > request.time && resource.data.count == 0;
+    }
+    function validBooking(b, id) {
+      let slot = /databases/$(database)/documents/slots/$(id);
+      let s = get(slot).data;
+      return fields(b,['uid','start','bookedAt','comment'])
+        && isOwner(b.uid) && b.bookedAt == request.time
+        && b.comment is string && b.comment.size() <= 400
+        && b.start == s.start && s.start > request.time && allowed(s,id)
+        && s.count == 0 && getAfter(slot).data.count == 1;
+    }
+    function canCancel(id) {
+      let slot = /databases/$(database)/documents/slots/$(id);
+      let s = get(slot).data;
+      return isOwner(resource.data.uid) && s.start > request.time
+        && allowed(s,id) && s.count == 1 && getAfter(slot).data.count == 0;
+    }
+    match /bookings/{id} {
+      allow read: if privateRow(resource.data);
+      allow create: if student() && validBooking(request.resource.data,id) && sent(id,'booked');
+      allow delete: if student() && canCancel(id) && sent(id,'cancelled');
+      // No update permission, including for a tutor or the original student.
+    }
+    function sent(id,kind) {
+      let row = id + '_' + request.auth.uid;
+      let alert = getAfter(/databases/$(database)/documents/alerts/$(row)).data;
+      return alert.kind == kind && alert.changedAt == request.time;
+    }
+    function validAlert(d,id) {
+      let book = /databases/$(database)/documents/bookings/$(d.slotId);
+      return fields(d,['uid','slotId','start','kind','changedAt']) && isOwner(d.uid)
+        && d.slotId is string && d.slotId.matches('^[0-9]{13}$') && id == d.slotId + '_' + d.uid
+        && d.start is timestamp && d.changedAt == request.time && d.start > request.time
+        && ((d.kind == 'booked' && !exists(book) && getAfter(book).data.uid == d.uid
+              && getAfter(book).data.start == d.start)
+          || (d.kind == 'cancelled' && !existsAfter(book) && get(book).data.uid == d.uid
+              && get(book).data.start == d.start));
+    }
+    match /alerts/{id} {
+      allow read: if privateRow(resource.data);
+      allow create: if student() && validAlert(request.resource.data,id);
+      allow update: if student() && uidUnchanged() && validAlert(request.resource.data,id);
+    }
+    // Immutable study file metadata contains no recipient list. Up to seven
+    // 768 KiB parts, with a shorter last part and a 5 MiB total limit.
+    function validFile(d,id) {
+      return fields(d,['name','title','size','everyone','createdAt']) && id.matches('^[a-f0-9-]{36}$')
+        && d.name is string && d.name.size() <= 128 && d.name.lower().matches('^.+[.](pdf|png|jpeg|jpg|docx)$')
+        && d.title is string && d.title.size() <= 100 && d.createdAt == request.time
+        && d.size is int && d.size > 0 && d.size <= 5242880 && d.everyone is bool;
+    }
+    function canOpenFile(id,d) {
+      let grant=id+'_'+request.auth.uid;
+      return d.everyone || get(/databases/$(database)/documents/fileGrants/$(grant)).data.createdAt == d.createdAt;
+    }
+    function validPart(id,index,d) {
+      let file=getAfter(/databases/$(database)/documents/materials/$(id)).data;
+      let left=file.size-d.index*786432;
+      return fields(d,['index','content']) && d.index is int && d.index >= 0 && d.index < 7
+        && index == string(d.index) && file.createdAt == request.time && d.content is bytes
+        && left > 0 && d.content.size() == (left > 786432 ? 786432 : left);
+    }
+    match /materials/{id} {
+      allow get: if tutor() || (student() && canOpenFile(id,resource.data));
+      allow list: if tutor() || (student() && resource.data.everyone);
+      allow create: if tutor() && validFile(request.resource.data,id);
+      allow delete: if tutor();
+      match /parts/{index} {
+        allow get: if tutor() || (student() && canOpenFile(id,get(/databases/$(database)/documents/materials/$(id)).data));
+        allow create: if tutor() && validPart(id,index,request.resource.data);
+        allow delete: if tutor() && !existsAfter(/databases/$(database)/documents/materials/$(id));
+      }
+    }
+    function validFileGrant(key,d) {
+      let file=getAfter(/databases/$(database)/documents/materials/$(d.fileId)).data;
+      return fields(d,['fileId','uid','createdAt']) && validUid(d.uid)
+        && d.fileId is string && key == d.fileId+'_'+d.uid && !file.everyone
+        && d.createdAt == request.time && file.createdAt == request.time;
+    }
+    match /fileGrants/{key} {
+      allow read: if tutor() || (student() && isOwner(resource.data.uid));
+      allow create: if tutor() && validFileGrant(key,request.resource.data);
+      allow delete: if tutor();
+    }
+    function validReceipt(d) { return fields(d,['seenAt']) && d.seenAt == request.time; }
+    match /receipts/{uid} {
+      allow get: if isOwner(uid) && (student() || tutor());
+      allow create, update: if isOwner(uid) && (student() || tutor()) && validReceipt(request.resource.data);
+    }
+  }
+}

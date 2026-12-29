@@ -3,7 +3,7 @@ import { readFile, writeFile, copyFile } from 'node:fs/promises'
 const names = ('arrow-right arrow-left arrow-up-right graduation-cap user-round users-round contact-round user-round-plus '+
   'lock-keyhole eye eye-off circle-check check circle-question-mark x log-out chevron-down chevron-right chevron-left '+
   'plus trash calendar-days calendar-check calendar-plus calendar-clock clock hourglass book-open '+
-  'calculator atom flask-conical languages laptop school rotate-ccw search info inbox ticket-check pen-line '+
+  'bell archive download rotate-ccw search info inbox ticket-check pen-line '+
   'calendar-range globe pencil notebook map-pin sparkles').split(' ')
 const icons = {}
 for (const name of names) {

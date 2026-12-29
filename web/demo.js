@@ -4,6 +4,10 @@ const dbKey = 'classcue.demo.v3', userKey = dbKey+'.session'
 const tutor = {uid:'teacher', id:'tutor', name:'সাদিয়া রহমান', role:'tutor'}
 const profiles = [['arif','আরিফ হাসান'], ['mim','মেহরিন মীম'], ['nabil','নাবিল আহমেদ'], ['tisha','তিশা আক্তার']]
 export const demo = {tutor:tutor.id, student:profiles[0][0], password:'demo1234'}
+export async function contact() {
+  const response=await fetch('/contact',{cache:'no-store'})
+  return response.ok ? (await response.json()).whatsapp : ''
+}
 
 export function seed(now=Date.now()) {
   const students = profiles.map(([id,name]) => ({uid:id, id, name, role:'student'}))
@@ -25,7 +29,7 @@ export function seed(now=Date.now()) {
     add(20.5)
     add(14,d%2?'tisha':null,['nabil','tisha'])
   }
-  return {students,slots,bookings,sessions:{}}
+  return {students,slots,bookings,sessions:{},receipts:{},alerts:[],documents:[]}
 }
 function read() {
   const raw = localStorage.getItem(dbKey)
@@ -84,6 +88,7 @@ export async function logout() {
   sessionStorage.removeItem(userKey+'.key')
 }
 export async function reset() {
+  await files('clear')
   await mutate(data => Object.assign(data,seed()),true)
   await logout()
 }
@@ -93,10 +98,19 @@ export function watch(user, week, receive, fail, expired) {
       const data = read()
       if(active(data)!==user.uid) {expired();return}
       const staff = user.role==='tutor'
-      const inWeek = item => item.start>=week && item.start<week+WEEK
+      const floor=weekOf(Date.now())
+      const inWeek = item => item.start>=week && item.start<week+WEEK && (staff || item.start>=floor)
+      const personal = item => staff || item.uid===user.uid
+      const alerts=data.bookings.map(b=>({uid:b.uid,slotId:b.slotId,start:b.start,kind:'booked',changedAt:b.bookedAt}))
+        .concat(data.alerts||[]).filter(a=>personal(a)&&a.start>=floor)
+        .sort((a,b)=>a.start-b.start).slice(0,80)
       receive({
+        documents:(data.documents||[]).filter(f=>staff||f.everyone||f.assigned.includes(user.uid))
+          .map(({assigned,...meta})=>meta).sort((a,b)=>b.createdAt-a.createdAt),
+        alerts,seenAt:data.receipts?.[user.uid]||0,
         students: staff ? data.students.map(s => profile(data,s.uid)) : [],
-        slots: data.slots.filter(s => inWeek(s) && (staff || s.everyone || s.assigned.includes(user.uid))),
+        slots: data.slots.filter(s => inWeek(s) && (staff || s.everyone || s.assigned.includes(user.uid)))
+          .map(s=>staff?s:{...s,assigned:s.everyone?[]:[user.uid]}),
         bookings: data.bookings.filter(b => inWeek(b) && (staff || b.uid===user.uid))
       })
     } catch (e) { fail(e) }
@@ -124,7 +138,7 @@ export async function saveSlots(slots,originalId) {
   await mutate(data=>{
     if(originalId) {
       const old = data.slots.find(s=>s.id===originalId)
-      check(old && old.count===0 && old.start>Date.now(),'বুক করা বা শুরু হওয়া স্লট পরিবর্তন করা যায় না।')
+      check(old && old.count===0 && old.start>Date.now(),'নিশ্চিত হওয়া বা শুরু হয়ে যাওয়া ক্লাস পরিবর্তন করা যায় না।')
       data.slots = data.slots.filter(s=>s.id!==originalId)
     }
     checkAvailability(slots,data.slots)
@@ -141,7 +155,56 @@ export async function reserve(slotId,cancel,comment='') {
     const slot = data.slots.find(s=>s.id===slotId)
     const idx = data.bookings.findIndex(b=>b.uid===uid && b.slotId===slotId)
     checkBooking(slot,uid,idx!==-1,cancel)
-    if(cancel) { data.bookings.splice(idx,1); slot.count-- }
+    data.alerts=(data.alerts||[]).filter(a=>a.slotId!==slotId || a.uid!==uid)
+    if(cancel) {
+      data.bookings.splice(idx,1)
+      slot.count--
+      data.alerts.push({slotId,start:slot.start,uid,kind:'cancelled',changedAt:Date.now()})
+    }
     else { data.bookings.push({slotId,start:slot.start,uid,comment:cleanComment(comment),bookedAt:Date.now()}); slot.count++ }
   })
+}
+export const markRead=()=>mutate(data=>{
+  data.receipts??={}
+  data.receipts[active(data)]=Date.now()
+})
+
+// Files are stored independently of the demo feed and read only on download.
+function files(operation,id,bytes) {
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open(dbKey+'.documents',1)
+    req.onupgradeneeded=()=>req.result.createObjectStore('files')
+    req.onerror=()=>reject(req.error)
+    req.onsuccess=()=>{
+      const db=req.result
+      const txn=db.transaction('files',operation==='get'?'readonly':'readwrite')
+      const bucket=txn.objectStore('files')
+      const action=operation==='put'?bucket.put(bytes,id):operation==='clear'?bucket.clear():bucket[operation](id)
+      txn.oncomplete=()=>{db.close();resolve(action.result)}
+      txn.onabort=()=>{db.close();reject(txn.error)}
+    }
+  })
+}
+export async function upload({bytes,...meta}) {
+  requireTutor()
+  const id=crypto.randomUUID()
+  await files('put',id,bytes)
+  try {
+    await mutate(data=>{
+      requireTutor()
+      ;(data.documents??=[]).unshift({...meta,id,createdAt:Date.now()})
+    })
+  } catch(e) {await files('delete',id);throw e}
+}
+export async function download(id) {
+  const data=read(),uid=active(data)
+  check(uid&&data.documents?.some(f=>f.id===id&&(uid===tutor.uid||f.everyone||f.assigned.includes(uid))),'ফাইলটি আর পাওয়া যাচ্ছে না।')
+  const bytes=await files('get',id)
+  check(bytes&&active(read())===uid,'ফাইলটি আর পাওয়া যাচ্ছে না।')
+  return bytes
+}
+export async function removeDocument(id) {
+  requireTutor()
+  await mutate(data=>{data.documents=data.documents.filter(f=>f.id!==id)})
+  await files('delete',id)
 }

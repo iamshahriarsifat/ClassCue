@@ -1,0 +1,108 @@
+html{color-scheme:light}
+.portal-heading{display:flex;align-items:center;gap:14px}
+.portal-heading>div{min-width:0}
+.portal-heading .portal-mark{display:grid;place-items:center;position:relative;flex:0 0 50px;height:52px;border-radius:14px;background:var(--soft);color:var(--purple)}
+.portal-mark:after{content:'';position:absolute;bottom:-3px;left:11px;width:8px;height:11px;background:#e4983f;clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%)}
+.auth .portal-heading p{font-size:14px;line-height:1.52;margin-top:4px}
+.portal-heading h1{line-height:1.18;font-weight:800}
+.auth .switch{margin-top:27px}
+.auth .sample{border-radius:0}
+@media(max-width:510px){
+ .portal-heading{gap:11px}
+ .portal-heading .portal-mark{flex-basis:43px;height:47px}
+ .portal-heading h1,html[lang=bn] .portal-heading h1{font-size:clamp(22px,6.8vw,28px)}
+ .auth .portal-heading p{font-size:13px}
+ .auth .switch{margin-top:21px}
+}
+.preferences{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+.plain .preferences,.modal-title .preferences{margin-left:auto}
+.theme-toggle{width:36px;min-height:36px;flex:none;padding:0;border-radius:11px;color:#4a4087;background:#faf9ff}
+.theme-toggle .sun,[data-theme=dark] .theme-toggle .moon{display:none}
+[data-theme=dark] .theme-toggle .sun{display:block}
+:root[data-theme=dark]{
+ color-scheme:dark;--ink:#f1f2fa;--paper:#1b2033;--line:#353c53;--soft:#302c56;--purple:#bcb4ff;
+ --muted:#b9c2d7;--faint:#23293d;--red:#ffadb4;--green:#82e5c9;--base:#101422;
+ --subtle:#252a40;--accent:#6956da;--strong:#e4e1ff;--tint:#24243e
+}
+@media(prefers-color-scheme:dark){html:not([data-theme]) body{background:#101422;color:#f1f2fa}}
+[data-theme=dark] {
+ & body,& body:has(.login),& #app:has(.login){background:var(--base)}
+ & header,& button,& .field,& input,& textarea,& select{background:var(--paper);color:var(--ink);border-color:var(--line)}
+ & .plain,& .logo,& nav button,& .profile-button,& .bell,& .text,& .install{background:transparent}
+ & .logo,& .portal-heading h1,& .initiative,& .stat b,& .date-tile small{color:var(--ink)}
+ & .tag{background:#392e20;color:#ffcf7d;border-color:#65502e}
+ & .preferences button,& .switch,& .days button,& .modal-title .square,& .preview-message,& .gray,& .unavailable{background:var(--subtle);border-color:var(--line);color:#d0d6ed}
+ & .theme-toggle .sun{color:#ffcd76}
+ & .profile-button .avatar,& .date-tile,& .slot-icon.purple,& .empty>span{background:var(--soft);color:#cbc6ff}
+ & .hero{background:linear-gradient(110deg,#29284a,#2e2b59 65%,#3b3666);border-color:#433c77}
+ & .hero p,& .hero-kicker,& .summary p,& .stat,& .auth .sample b,& .preview-message textarea,& .archive-note,& .request-help{color:#cdcdee}
+ & .auth .sample,& .switch button,& .preview-message textarea{background:none}
+ & .auth .sample{border-radius:0}
+ & .switch [aria-pressed=true],& .note,& .subtitle small,& .days .current,& .soft,& .hero .soft,& .archive-note,& .request-help,& .choices label:has(:checked){color:var(--strong);background:var(--soft);border-color:#504787}
+ & nav button,& .field,& .field .square,& .days button,& .switch button{color:var(--muted)}
+ & nav [aria-current],& .install,& .text,& .today,& .date-preview,& .contact-state,& .stat svg,& .initiative:hover span{color:var(--purple)}
+ & .primary,& .days [aria-pressed=true]{background:var(--accent);border-color:#8674ed;color:white}
+ & .primary:hover:not(:disabled){background:#5743c3;color:white}
+ & button:hover:not(:disabled){color:#e4deff}
+ & .outline-button{background:#252343;color:#d3ceff;border-color:#837bc6}
+ & .booked,& .booked-line,& .mint,& .request-section,& .request-section .request-art{background:#153737;color:#85e5cb;border-color:#285654}
+ & .request-section p{color:#c5e6df}
+ & .request-section .request-art{background:#214c49}
+ & .request-section button.primary{background:#80e0c9;color:#10332e;border-color:#80e0c9}
+ & .request-section button.primary:hover:not(:disabled){background:#a4f4df;color:#0c2f27}
+ & .error:not(:empty),& button.danger-outline{color:var(--red)}
+ & .danger-outline{background:#3a2432;border-color:#744451}
+ & button.danger{background:#ae3347;color:white}
+ & .bell i{border-color:var(--paper)}
+ & input::placeholder,& textarea::placeholder{color:#a5adc4}
+ & dialog::backdrop{background:#070815a8}
+ & #toast{background:#f1f1ff;color:#232541}
+ & footer{color:var(--muted)}
+ & button:disabled{background:#24293c;color:#9ea7c0;opacity:1;border-color:#333b50}
+ & .past .brief{opacity:1}
+ & :focus-visible{outline-color:#cfc8ff}
+}
+@media(min-width:996px){
+ header:has([data-view=archive]) .wrap{width:min(1190px,95%)}
+ header:has([data-view=archive]) .initiative{flex-shrink:0}
+}
+@media(min-width:996px) and (max-width:1240px){
+ header:not(.plain) .initiative{padding-left:8px}
+ header:not(.plain) .preferences svg:not(.theme-toggle svg),header:has([data-view=archive]) nav svg{display:none}
+}
+@media(max-width:650px){
+ header:not(.plain) .preferences{gap:3px}
+ .theme-toggle{width:33px;min-height:33px}
+ header:not(.plain) .language svg,.modal-title .language svg{display:none}
+ .modal-title{gap:6px}
+ .modal-title h2{min-width:0}
+ .modal-title .preferences{gap:3px}
+ .modal-title .language{min-height:33px;padding:4px 7px}
+ .modal-title .square{width:32px}
+}
+@media(max-width:460px){
+ header:not(.plain) .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 7px}
+ header:not(.plain) .logo{justify-self:start}
+ header:not(.plain) .initiative{grid-column:2;grid-row:1;justify-self:end;max-width:125px;border:0;padding:0}
+ header:not(.plain) .initiative img{width:34px;height:31px}
+ header:not(.plain) .initiative span{max-width:78px;font-size:11px}
+ header:not(.plain) .profile{grid-column:1/-1;grid-row:2;margin:0;justify-content:flex-start;gap:8px}
+ .profile .preferences{margin-right:auto;gap:7px}
+ .profile-button .account-name{display:block;max-width:110px}
+ .profile-button .avatar{width:32px;height:32px}
+ header:not(.plain) nav{grid-column:1/-1;grid-row:3}
+ .plain .language svg{display:none}
+ .plain .wrap{gap:4px}
+ .plain .initiative{max-width:119px}
+ .plain .preferences{gap:3px}
+ .plain .language{min-height:33px;padding-inline:7px}
+}
+@media(max-width:360px){
+ .plain .logo{font-size:18px;gap:3px}
+ .plain .logo img{width:29px;height:29px}
+ .plain .initiative img{width:29px;height:27px}
+ .plain .initiative{max-width:96px;font-size:10px}
+ .plain .initiative span{font-size:10px}
+ .profile-button .account-name{max-width:92px}
+ .modal-title h2{font-size:17px}
+}

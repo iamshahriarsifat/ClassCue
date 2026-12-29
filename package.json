@@ -7,6 +7,9 @@
     "dev": "node preview.mjs",
     "start": "node preview.mjs",
     "build": "node build.mjs",
+    "test": "npm run build && npm run test:ui && npm run test:firebase",
+    "test:ui": "node --test test/ui.test.js",
+    "test:firebase": "firebase emulators:exec --only auth,firestore --project demo-classcue \"node --test test/firebase.test.js\"",
     "check": "node --check web/app.js && node --check web/views.js && node --check web/core.js && node --check web/demo.js && node --check cloud/firebase.js"
   },
   "dependencies": {

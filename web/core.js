@@ -1,22 +1,24 @@
 // All wall-clock inputs and week boundaries are in Bangladesh (UTC+06:00).
+import {language,digits} from './language.js'
 export const HOUR = 3600000, DAY = 24 * HOUR, WEEK = 7 * DAY
 const offset = 6 * HOUR
 export const dayOf = ms => Math.floor((ms + offset) / DAY) * DAY - offset
 export const weekOf = ms => dayOf(ms) - ((new Date(ms + offset).getUTCDay() + 1) % 7) * DAY
 export const dateInput = ms => new Date(ms + offset).toISOString().slice(0, 10)
-export const bn = number => String(number).replace(/\d/g, digit => '০১২৩৪৫৬৭৮৯'[digit])
-export const dateText = (ms, opts = {day:'numeric',month:'long'}) =>
-  new Intl.DateTimeFormat('bn-BD', {timeZone:'Asia/Dhaka', ...opts}).format(ms)
+export const bn = digits
+export const dateText = (ms, opts = {day:'numeric',month:'long'},lang=language) =>
+  new Intl.DateTimeFormat(lang==='bn'?'bn-BD':'en-GB', {timeZone:'Asia/Dhaka', ...opts}).format(ms)
 export const weekday = ms => dateText(ms, {weekday:'long'})
-export function timeParts(ms) {
+export function timeParts(ms,lang=language) {
   const d = new Date(ms + offset), h = d.getUTCHours()
   const period = h < 5 ? 'রাত' : h < 6 ? 'ভোর' : h < 12 ? 'সকাল' : h < 15 ? 'দুপুর' :
     h < 18 ? 'বিকেল' : h < 20 ? 'সন্ধ্যা' : 'রাত'
-  return [period, bn((h % 12 || 12) + ':' + String(d.getUTCMinutes()).padStart(2,'0'))]
+  return [lang==='bn'?period:h<12?'AM':'PM', digits((h % 12 || 12) + ':' + String(d.getUTCMinutes()).padStart(2,'0'),lang)]
 }
-export const timeText = ms => timeParts(ms).join(' ')
-export const timeRange = ({start, end}) => {
-  const [p, from] = timeParts(start), [q, to] = timeParts(end)
+export const timeText = ms => language==='bn'?timeParts(ms).join(' '):timeParts(ms).reverse().join(' ')
+export const timeRange = ({start, end},lang=language) => {
+  const [p, from] = timeParts(start,lang), [q, to] = timeParts(end,lang)
+  if(lang==='en') return from+(p===q?'':' '+p)+' – '+to+' '+q
   return p+' '+from+' – '+(p===q ? '' : q+' ')+to
 }
 export const normalize = id => id.trim().toLowerCase()
@@ -49,16 +51,16 @@ export function schedule({date, from, to, assigned=[], everyone=true, weeks=1}, 
 export function checkAvailability(slots, existing) {
   for (const slot of slots) {
     check(!existing.some(s => s.start < slot.end && slot.start < s.end),
-      dateText(slot.start)+' এই সময়ে অন্য একটি ক্লাস আছে। অন্য সময় বেছে নিন।')
+      'এই সময়ে অন্য একটি ক্লাস আছে। অন্য সময় বেছে নিন।')
   }
 }
 export function checkBooking(slot, uid, hasBooking, cancel, now=Date.now()) {
   check(slot && (slot.everyone || slot.assigned.includes(uid)), 'এই স্লটটি আপনার জন্য উপলব্ধ নয়।')
   check(slot.start > now, 'ক্লাস শুরু হয়ে গেছে।')
-  if (cancel) check(hasBooking, 'এই বুকিংটি আর নেই।')
+  if (cancel) check(hasBooking, 'এই ক্লাসটি আর নির্ধারিত নেই।')
   else {
-    check(!hasBooking, 'আপনি ইতিমধ্যে এই ক্লাসটি বুক করেছেন।')
-    check(slot.count === 0, 'স্লটটি বুক হয়ে গেছে। অন্য সময় বেছে নিন।')
+    check(!hasBooking, 'আপনার এই ক্লাসটি ইতিমধ্যে নিশ্চিত হয়েছে।')
+    check(slot.count === 0, 'সময়টি আর খালি নেই। অন্য সময় বেছে নিন।')
   }
 }
 export function cleanComment(comment='') {

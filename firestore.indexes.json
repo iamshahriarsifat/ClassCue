@@ -1,14 +1,23 @@
 {
   "indexes": [
+    {"collectionGroup":"materials","queryScope":"COLLECTION","fields":[
+      {"fieldPath":"everyone","order":"ASCENDING"},{"fieldPath":"createdAt","order":"DESCENDING"}
+    ]},
+    {"collectionGroup":"fileGrants","queryScope":"COLLECTION","fields":[
+      {"fieldPath":"uid","order":"ASCENDING"},{"fieldPath":"createdAt","order":"DESCENDING"}
+    ]},
     {"collectionGroup":"slots","queryScope":"COLLECTION","fields":[
       {"fieldPath":"everyone","order":"ASCENDING"},{"fieldPath":"start","order":"ASCENDING"}
     ]},
-    {"collectionGroup":"slots","queryScope":"COLLECTION","fields":[
-      {"fieldPath":"assigned","arrayConfig":"CONTAINS"},{"fieldPath":"start","order":"ASCENDING"}
+    {"collectionGroup":"grants","queryScope":"COLLECTION","fields":[
+      {"fieldPath":"uid","order":"ASCENDING"},{"fieldPath":"start","order":"ASCENDING"}
     ]},
     {"collectionGroup":"bookings","queryScope":"COLLECTION","fields":[
       {"fieldPath":"uid","order":"ASCENDING"},{"fieldPath":"start","order":"ASCENDING"}
+    ]},
+    {"collectionGroup":"alerts","queryScope":"COLLECTION","fields":[
+      {"fieldPath":"uid","order":"ASCENDING"},{"fieldPath":"start","order":"ASCENDING"}
     ]}
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [{"collectionGroup":"parts","fieldPath":"content","indexes":[]}]
 }

@@ -9,6 +9,4 @@ async function boot() {
   if(!config.apiKey || !config.projectId || !config.appId) throw Error('Invalid web configuration')
   await start(firebaseStore(config))
 }
-boot().catch(()=>{
-  document.querySelector('#app').innerHTML='<main class="wrap workspace"><section class="panel"><h1>ClassCue</h1><p>Firebase সংযোগ পাওয়া যায়নি। হোস্টিং সেটআপ ও ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</p></section></main>'
-})
+boot().catch(()=>start(null))

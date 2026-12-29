@@ -1,208 +1,273 @@
-import { icons } from './icons.js'
-import { DAY, dateInput, dateText, weekday, dayOf, timeRange, timeText, bn } from './core.js'
+import {icons} from './icons.js'
+import {DAY,WEEK,dateInput,dateText,weekday,dayOf,weekOf,timeRange,timeText} from './core.js'
+import {t,language,digits,count} from './language.js'
+import {isInstalled} from './install.js'
+import {themeControl} from './theme.js'
 
-export const escape = s => String(s??'').replace(/[&<>"']/g,c => ({
+export const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
 }[c]))
-export const icon = (name,size=19) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`
-export const logo = '<div class="logo" lang="en"><img src="mark.svg" width="40" height="40" alt="">ClassCue</div>'
-const illustration = '<img class="study" src="study.svg" alt="">'
-const btn = (action,label,cls='',attrs='') => `<button type="button" data-act="${action}" class="${cls}" ${attrs}>${label}</button>`
-const smallBtn = (action,name,label,attrs='') => btn(action,icon(name),'square',`aria-label="${label}" title="${label}" ${attrs}`)
-const badge = () => btn('demo','<i></i>লোকাল ডেমো','tag','title="ডেমো অ্যাকাউন্ট ও রিসেট"')
-export const err = '<p class="error" role="alert"></p>'
-const passwordInput = (password='',creating=false) => `<label>পাসওয়ার্ড
-  <span class="field">${icon('lock-keyhole')}<input name="password" type="password" autocomplete="${creating?'new':'current'}-password" maxlength="128" required placeholder="${creating?'অন্তত ৮ অক্ষর':'পাসওয়ার্ড লিখুন'}" value="${escape(password)}">
-  ${smallBtn('eye','eye','পাসওয়ার্ড দেখুন')}</span></label>`
+export const icon=(name,size=19)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`
+const btn=(action,label,cls='',attrs='')=>`<button type="button" data-act="${action}" class="${cls}" ${attrs}>${label}</button>`
+const smallBtn=(action,name,label,attrs='')=>btn(action,icon(name),'square',`aria-label="${label}" title="${label}" ${attrs}`)
+const logo=()=>btn('reload','<img src="mark.svg" width="40" height="40" alt="">ClassCue','logo',`aria-label="ClassCue" title="${t('Reload this page','পাতাটি আবার লোড করুন')}" lang="en"`)
+const initiative='<a class="initiative" href="https://opekkhok.netlify.app/" target="_blank" rel="noopener noreferrer"><img width="47" height="43" src="opekkhok.svg" alt=""><span lang="en">An initiative by Opekkhok</span></a>'
+const illustration='<img class="study" src="study.svg" alt="">'
+const badge=()=>btn('demo','<i></i>'+t('Local demo','লোকাল ডেমো'),'tag')
+const toggle=()=>`<div class="preferences">${themeControl()}${btn('language',icon('globe',16)+t('বাংলা','EN'),'language',`aria-label="${t('Switch to Bengali','ইংরেজিতে দেখুন')}"`)}</div>`
+const download=()=>isInstalled()?'':btn('install',icon('download',17)+t('Download for Android','অ্যান্ড্রয়েডের জন্য ডাউনলোড করুন'),'install')
+const err='<p class="error" role="alert"></p>'
+const passwordInput=(password='',creating=false)=>`<label>${t('Password','পাসওয়ার্ড')}
+  <span class="field">${icon('lock-keyhole')}<input name="password" type="password" autocomplete="${creating?'new':'current'}-password" maxlength="128" required placeholder="${creating?t('At least 8 characters','অন্তত ৮ অক্ষর'):t('Enter your password','পাসওয়ার্ড লিখুন')}" value="${escape(password)}">
+  ${smallBtn('eye','eye',t('Show password','পাসওয়ার্ড দেখুন'))}</span></label>`
+const roleText=tutor=>tutor?t('Tutor','শিক্ষক'):t('Student','শিক্ষার্থী')
+const studentID=()=>t('Student ID','শিক্ষার্থী আইডি')
+const dhaka=()=>t('Dhaka time','ঢাকা সময়')
+const mine=()=>t('My Classes','আমার ক্লাস')
+const all=()=>t('All students','সব শিক্ষার্থী')
+const bookedLabel=()=>t('Scheduled','নির্ধারিত')
+const openLabel=()=>t('Available','খালি আছে')
+const critical=()=>t('Request a Session','বিশেষ ক্লাসের অনুরোধ')
+const loadingText=()=>t('Loading…','লোড হচ্ছে…')
+export const portalTitle=role=>role==='tutor'?t('Tutor Portal','শিক্ষক পোর্টাল'):t('Student Portal','শিক্ষার্থী পোর্টাল')
 export function loginPage(role,demo) {
   const tutor=role==='tutor'
-  return `<header class="plain"><div class="wrap">${logo}${demo?badge():''}</div></header>
+  return `<header class="plain"><div class="wrap">${logo()}${toggle()}${initiative}</div></header>
     <main class="wrap login">
-      <div class="intro"><h1>ক্লাসের সময়সূচি<br><em>হাতের মুঠোয়।</em></h1>
-        <p>শিক্ষক সময় ঠিক করেন, শিক্ষার্থী বেছে নেয়<br>নিজের সুবিধামতো ক্লাস।</p>${illustration}</div>
       <section class="panel auth">
-        <h2>লগইন করুন</h2><p>আপনার অ্যাকাউন্টের ধরন বেছে নিন</p>
-        <div class="switch">${[['student','graduation-cap','শিক্ষার্থী'],['tutor','contact-round','শিক্ষক']].map(([r,i,t])=>btn('role',icon(i,21)+t,'',`aria-pressed="${r===role}" data-role="${r}"`)).join('')}</div>
-        <form id="login">
-          <label>${tutor?(demo?'শিক্ষক আইডি':'শিক্ষকের ইমেইল'):'শিক্ষার্থী আইডি'}
-            <span class="field">${icon('user-round')}<input name="id" required autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="${tutor&&!demo?'ইমেইল লিখুন':'আইডি লিখুন'}" value="${demo ? demo[role] : ''}"></span>
+        <div class="portal-heading">
+          <div class="portal-mark">${icon(tutor?'notebook':'graduation-cap',28)}</div>
+          <div><h1>${portalTitle(role)}</h1>
+            <p>${tutor?t('Manage students, class times and materials.','শিক্ষার্থী, ক্লাসের সময় ও নথি পরিচালনা করুন।'):t('Your class schedule, notes and reminders.','আপনার ক্লাসের সময়সূচি, নোট ও রিমাইন্ডার।')}</p></div>
+        </div>
+        <div class="switch">${[['student','graduation-cap'],['tutor','contact-round']].map(([r,i])=>btn('role',icon(i,21)+roleText(r==='tutor'),'',`aria-pressed="${r===role}" data-role="${r}"`)).join('')}</div>
+        <form id="login" novalidate>
+          <label>${tutor?(demo?t('Tutor ID','শিক্ষক আইডি'):t('Tutor email','শিক্ষকের ইমেইল')):studentID()}
+            <span class="field">${icon('user-round')}<input name="id" required autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="${tutor&&!demo?t('Enter email','ইমেইল লিখুন'):t('Enter your ID','আইডি লিখুন')}" value="${demo?demo[role]:''}"></span>
           </label>
           ${passwordInput(demo?.password)}
-          ${err}
-          <button class="primary wide">লগইন করুন ${icon('arrow-right',21)}</button>
+          ${err}<button class="primary wide">${t('Sign in','লগইন করুন')} ${icon('arrow-right',21)}</button>
         </form>
-        ${demo?`<div class="sample">${icon('info',18)}<div>ডেমো ${tutor?'শিক্ষক':'শিক্ষার্থী'}<span><b>${demo[role]}</b> · <b>${demo.password}</b></span></div></div>`:
-          `<p class="hint">${tutor?'নিবন্ধিত ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।':'আইডি বা পাসওয়ার্ডের জন্য শিক্ষকের সঙ্গে যোগাযোগ করুন।'}</p>`}
+        ${demo?`<div class="sample">${badge()}<span><b>${demo[role]}</b> · <b>${demo.password}</b></span></div>`:
+          `<p class="hint">${tutor?t('Use your registered email and password.','নিবন্ধিত ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।'):t('Ask your tutor for your ID and password.','আইডি বা পাসওয়ার্ডের জন্য শিক্ষকের সঙ্গে যোগাযোগ করুন।')}</p>`}
+        ${download()}
       </section>
     </main>`
 }
-export function header(user, view, demo) {
+export function header(user,view,unread) {
   const staff=user.role==='tutor'
-  const pages=[['schedule','calendar-days','সময়সূচি'], ['bookings','calendar-check',staff?'বুকিং':'আমার বুকিং']]
-  if(staff) pages.push(['students','users-round','শিক্ষার্থী'])
-  return `<header><div class="wrap">${logo}
+  const pages=[['schedule','calendar-days',t('Schedule','সময়সূচি')],['bookings','calendar-check',staff?t('Classes','ক্লাস'):mine()]]
+  pages.push(['documents','notebook',t('Documents','নথি')])
+  if(staff) pages.push(['students','users-round',t('Students','শিক্ষার্থী')],['archive','archive',t('Archive','আর্কাইভ')])
+  const alerts=t('Notifications','বিজ্ঞপ্তি')+(unread?t(' · Unread',' · অপঠিত'):'')
+  return `<header><div class="wrap">${logo()}
     <nav>${pages.map(([v,i,text])=>btn('page',icon(i)+text,'',`data-view="${v}" ${view===v?'aria-current="page"':''}`)).join('')}</nav>
-    <div class="flex profile">${demo?badge():''}
-      ${btn('profile',`<span class="avatar">${escape(user.name.slice(0,1))}</span><span class="account-name">${escape(user.name)}</span>${icon('chevron-down',16)}`,'profile-button','aria-label="অ্যাকাউন্ট ও লগআউট"')}
-    </div></div></header>`
+    <div class="flex profile">${toggle()}
+      ${btn('alerts',icon('bell',21)+(unread?'<i></i>':''),'bell',`aria-label="${alerts}" title="${alerts}"`)}
+      ${btn('profile',`<span class="avatar">${escape(user.name.slice(0,1))}</span><span class="account-name">${escape(user.name)}</span>${icon('chevron-down',16)}`,'profile-button',`aria-label="${t('Account and sign out','অ্যাকাউন্ট ও লগআউট')}"`)}
+    </div>${initiative}</div></header>`
 }
-export const profileView = user => `<div class="identity">${icon(user.role==='tutor'?'contact-round':'graduation-cap',32)}<h3>${escape(user.name)}</h3><p>${user.role==='tutor'?'শিক্ষক':'শিক্ষার্থী'} · ${escape(user.id)}</p></div>
-  ${btn('logout',icon('log-out')+'লগআউট করুন','wide danger-outline')}`
-export const demoView = demo => `<p>তথ্য শুধু এই ব্রাউজারে থাকে। এখানে আসল পাসওয়ার্ড বা ব্যক্তিগত তথ্য ব্যবহার করবেন না।</p>
-  <div class="summary"><p>শিক্ষক</p><b>${demo.tutor}</b><p>শিক্ষার্থী</p><b>arif, mim, nabil, tisha</b>
-  <p>সবার পাসওয়ার্ড</p><b>${demo.password}</b></div>
-  <p>অন্য অ্যাকাউন্ট দেখতে লগআউট করুন বা নতুন ট্যাবে এই ঠিকানা খুলুন।</p>
-  ${btn('reset',icon('rotate-ccw')+'ডেমো রিসেট করুন','wide danger-outline')}`
+export const profileView=user=>`<div class="identity">${icon(user.role==='tutor'?'contact-round':'graduation-cap',32)}<h3>${escape(user.name)}</h3><p>${roleText(user.role==='tutor')} · ${escape(user.id)}</p></div>
+  ${download()}${btn('logout',icon('log-out')+t('Sign out','লগআউট করুন'),'wide danger-outline')}`
+export const demoView=(demo,user)=>`<p>${t('Sample data stays in this browser. Never enter personal data or real passwords.','তথ্য শুধু এই ব্রাউজারে থাকে। এখানে আসল পাসওয়ার্ড বা ব্যক্তিগত তথ্য ব্যবহার করবেন না।')}</p>
+  ${user?.role==='student'?'':`<div class="summary"><p>${roleText(true)}</p><b>${demo.tutor}</b><p>${roleText(false)}</p><b>arif, mim, nabil, tisha</b>
+  <p>${t('Demo password','ডেমোর পাসওয়ার্ড')}</p><b>${demo.password}</b></div>
+  ${btn('reset',icon('rotate-ccw')+t('Reset demo','ডেমো রিসেট করুন'),'wide danger-outline')}`}`
 export function dialogView(title,content) {
-  return `<div class="row modal-title"><h2 id="dialog-title">${escape(title)}</h2>${smallBtn('close','x','বন্ধ করুন')}</div>${content}`
+  return `<div class="row modal-title"><h2 id="dialog-title">${escape(title)}</h2>${toggle()}${smallBtn('close','x',t('Close','বন্ধ করুন'))}</div>${content}`
 }
-export const empty = (title, description='') => `<div class="empty"><span>${icon('calendar-clock',27)}</span><h3>${title}</h3><p>${description}</p></div>`
-const timeIcon = (slot,booked) => `<span class="slot-icon ${booked?'mint':slot.count?'gray':'purple'}">${icon(booked?'calendar-check':slot.count?'lock-keyhole':'clock',22)}</span>`
-const note = b => b?.comment ? `<span class="note">মন্তব্য · ${escape(b.comment)}</span>` : ''
-function hero(user,slots,bookings) {
-  const tutor = user.role==='tutor'
+export const empty=(title,description='')=>`<div class="empty"><span>${icon('calendar-clock',27)}</span><h3>${title}</h3><p>${description}</p></div>`
+const note=b=>b?.comment?`<span class="note">${t('Comment','মন্তব্য')} · ${escape(b.comment)}</span>`:''
+const studentName=(students,uid)=>students.find(s=>s.uid===uid)?.name||roleText(false)
+const bookedTime=b=>b.bookedAt?dateText(b.bookedAt)+', '+timeText(b.bookedAt):t('Saving…','সংরক্ষণ হচ্ছে…')
+const when=ms=>weekday(ms)+', '+dateText(ms)
+function hero(user,slots,day,alerts,demo) {
+  const tutor=user.role==='tutor'
+  const next=alerts.find(e=>e.kind==='booked'&&e.start>Date.now())
+  const soon=slots.find(s=>s.start>Date.now()&&!s.count)
+  const agenda=weekOf(day)===weekOf(Date.now())?dayOf(Date.now()):day
+  const today=slots.filter(s=>dayOf(s.start)===agenda)
+  const occupied=today.filter(s=>s.count).length
+  const free=today.filter(s=>!s.count && s.start>Date.now()).length
+  const title=tutor?(agenda===dayOf(Date.now())?t('Today’s agenda','আজকের সময়সূচি'):when(day)):next?t('Next class','পরবর্তী ক্লাস'):t('Class schedule','ক্লাসের সময়সূচি')
+  const line=tutor?(agenda===dayOf(Date.now())?dateText(agenda)+' · ':'')+count(occupied,'class','classes','টি ক্লাস')+' · '+count(free,'open slot','open slots','টি খালি স্লট'):
+    next?when(next.start)+' · '+timeText(next.start):t('Select an available time below.','খালি স্লট থেকে আপনার সময় বেছে নিন।')
   return `<section class="hero">
-    <div><h1>স্বাগতম, ${escape(tutor?user.name:user.name.split(' ')[0])}!</h1>
-    <p>${tutor?'সময় দিন, শিক্ষার্থী বেছে নিন আর বুকিং দেখুন।':'আপনার সুবিধামতো ক্লাসের সময় বেছে নিন।'}</p>
-    ${tutor ? btn('new',icon('plus',19)+'নতুন স্লট','primary') :
-    `<div class="flex hero-meta">${icon('calendar-check')}এই সপ্তাহে ${bn(bookings.length)}টি বুকিং<span></span>${icon('clock')}ঢাকা সময়</div>`}</div>
+    <div><div class="hero-kicker">${demo?badge():''}${icon('clock',15)} ${dhaka()}</div>
+    <h1>${title}</h1><p>${line}${next&&!tutor?' · '+countdown(next.start):''}</p>
+    <div class="hero-actions">${tutor?btn('new',icon('plus',19)+t('Add time','নতুন স্লট'),'primary'):
+      (next?btn('jump',icon('calendar-check')+t('View class','সময় দেখুন'),'soft',`data-day="${dayOf(next.start)}"`):'')+
+      (soon?btn('available',t('Next available','পরের খালি সময়'),'primary',`data-id="${soon.id}"`):'')}</div></div>
     ${illustration}
   </section>`
 }
-function weekNavigation(week) {
-  const end = week+6*DAY
+function weekNavigation(week,archive=false) {
+  const end=week+6*DAY
   const sameMonth=dateInput(week).slice(0,7)===dateInput(end).slice(0,7)
   const sameYear=dateInput(week).slice(0,4)===dateInput(end).slice(0,4)
-  const label=dateText(week,{day:'numeric',...(!sameMonth && {month:'short'}),...(!sameYear && {year:'numeric'})})
+  const label=dateText(week,{day:'numeric',...(!sameMonth&&{month:'short'}),...(!sameYear&&{year:'numeric'})})
+  const current=weekOf(Date.now())
   return `<div class="row week">
-    <h2>${label} – ${dateText(end,{day:'numeric',month:'long',year:'numeric'})}</h2>
-    <div class="flex controls">${btn('today','আজ','today')}${smallBtn('prev','chevron-left','আগের সপ্তাহ')}${smallBtn('next','chevron-right','পরের সপ্তাহ')}</div>
+    <h2>${label} – ${dateText(end,{day:'numeric',month:'short',year:'numeric'})}</h2>
+    <div class="flex controls">${archive?'':btn('today',t('Today','আজ'),'today')}${smallBtn('prev','chevron-left',t('Previous week','আগের সপ্তাহ'),!archive&&week<=current?'disabled':'')}${smallBtn('next','chevron-right',t('Next week','পরের সপ্তাহ'),archive&&week+WEEK>=current?'disabled':'')}</div>
   </div>`
 }
 function dayButtons(week,selected,slots) {
+  const names=t(['Sat','Sun','Mon','Tue','Wed','Thu','Fri'],['শনি','রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র'])
   return `<div class="days">${Array.from({length:7},(_,i)=>{
     const day=week+i*DAY
     const has=slots.some(s=>dayOf(s.start)===day)
-    const label=weekday(day)+', '+dateText(day)
-    return btn('day',`<span>${['শনি','রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র'][i]}</span><b>${dateText(day,{day:'numeric'})}</b><i></i>`,
-      (has?'marked ':'')+(day===dayOf(Date.now())?'current':''),`data-day="${day}" aria-label="${label}" aria-pressed="${day===selected}"`)
+    return btn('day',`<span>${names[i]}</span><b>${dateText(day,{day:'numeric'})}</b><i></i>`,
+      (has?'marked ':'')+(day===dayOf(Date.now())?'current':''),`data-day="${day}" aria-label="${when(day)}" aria-pressed="${day===selected}"`)
   }).join('')}</div>`
 }
 function slotRow(slot,staff,booked) {
   const closed=slot.start<=Date.now(), full=slot.count===1
-  const data=`data-id="${slot.id}"`
-  const status=closed ? slot.end<=Date.now()?'সময় শেষ':'চলছে' : full?'বুক হয়েছে':''
-  const action=staff ? btn('details','বিস্তারিত'+icon('chevron-right',16),'soft',data) :
-    booked ? btn('details',icon('check',17)+'বুক করা','booked',data) :
-    status ? `<span class="unavailable">${status}</span>` : btn('book','বুক করুন','primary',data)
+  const attrs=`data-id="${slot.id}"`
+  const status=closed?(slot.end<=Date.now()?t('Ended','সময় শেষ'):t('In progress','চলছে')):full?t('Unavailable','অনুপলব্ধ'):''
+  const action=staff?btn('details',t('Details','বিস্তারিত')+icon('chevron-right',16),'soft',attrs):
+    booked?btn('details',icon('check',17)+t('Scheduled','নির্ধারিত'),'booked',attrs):
+    status?`<span class="unavailable">${status}</span>`:btn('book',t('Choose time','সময় বাছুন'),'primary',attrs)
+  const label=closed?status:booked?(staff?bookedLabel():t('My class','আমার ক্লাস')):full?t('Unavailable','অনুপলব্ধ'):openLabel()
   return `<div class="row slot ${closed?'past':''}">
-    <div class="flex brief">${timeIcon(slot,booked)}
+    <div class="flex brief"><span class="slot-icon ${booked?'mint':full?'gray':'purple'}">${icon(booked?'calendar-check':full?'lock-keyhole':'clock',22)}</span>
       <div><h3>${timeRange(slot)}</h3>
-      <p>${bn((slot.end-slot.start)/60000)} মিনিট · ${closed?status:booked?(staff?'বুক হয়েছে':'আমার বুকিং'):full?'অনুপলব্ধ':'খালি আছে'}</p></div></div>
-    <div class="slot-status">
-      ${action}</div></div>`
+      <p>${digits((slot.end-slot.start)/60000)} ${t('min','মিনিট')}${!staff&&!booked&&status?'':' · '+label}</p></div></div>
+    <div class="slot-status">${action}</div></div>`
 }
-const studentName = (students,uid) => students.find(s=>s.uid===uid)?.name || 'শিক্ষার্থী'
-const bookedTime = b => b.bookedAt ? dateText(b.bookedAt)+', '+timeText(b.bookedAt) : 'সংরক্ষণ হচ্ছে…'
 function bookingCard(booking,slot,staff,students,compact) {
   if(!slot) return ''
-  const person = studentName(students,booking.uid)
   return btn('details',`<span class="date-tile">${dateText(slot.start,{day:'numeric'})}<small>${dateText(slot.start,{month:'short'})}</small></span>
-    <span class="booking-content"><strong>${escape(staff?person:timeRange(slot))}</strong>
+    <span class="booking-content"><strong>${escape(staff?studentName(students,booking.uid):timeRange(slot))}</strong>
       <span>${staff?timeRange(slot):weekday(slot.start)}</span>
-      ${compact?'':`<small>বুক করেছেন · ${bookedTime(booking)}</small>${note(booking)}`}
+      ${compact?'':`<small>${t('Confirmed on','নিশ্চিত করেছেন')} · ${bookedTime(booking)}</small>${note(booking)}`}
     </span>${icon('chevron-right',18)}`,'booking-card',`data-id="${slot.id}"`)
 }
 function sidebar(staff,slots,bookings,students) {
   const now=Date.now()
-  const items=staff ? [...bookings].sort((a,b)=>b.bookedAt-a.bookedAt) : bookings.filter(b=>b.start>now)
-  const remaining=slots.filter(s=>s.start>now && s.count===0).length
+  const items=staff?[...bookings].sort((a,b)=>b.bookedAt-a.bookedAt):bookings.filter(b=>b.start>now)
+  const remaining=slots.filter(s=>s.start>now&&s.count===0).length
   return `<aside>
-    <section class="panel outline"><h2>সপ্তাহের সারাংশ</h2>
-      <div class="stat">${icon('calendar-days')}মোট স্লট<b>${bn(slots.length)}</b></div>
-      <div class="stat">${icon('circle-check')}${staff?'মোট বুকিং':'আমার বুকিং'}<b>${bn(bookings.length)}</b></div>
-      <div class="stat">${icon('clock')}খালি স্লট<b>${bn(remaining)}</b></div>
+    <section class="panel outline"><h2>${t('Week at a glance','সপ্তাহের সারাংশ')}</h2>
+      <div class="stat">${icon('calendar-days')}${t('Total slots','মোট স্লট')}<b>${digits(slots.length)}</b></div>
+      <div class="stat">${icon('circle-check')}${staff?t('Scheduled classes','নির্ধারিত ক্লাস'):mine()}<b>${digits(bookings.length)}</b></div>
+      <div class="stat">${icon('clock')}${t('Open slots','খালি স্লট')}<b>${digits(remaining)}</b></div>
     </section>
-    <section class="panel upcoming"><div class="row"><h2>${staff?'সাম্প্রতিক বুকিং':'সামনের ক্লাস'}</h2>
-      ${btn('page','সব দেখুন','text','data-view="bookings"')}</div>
-      ${items.slice(0,3).map(b=>bookingCard(b,slots.find(s=>s.id===b.slotId),staff,students,true)).join('') ||
-        '<p class="hint">এই সপ্তাহে আর কোনো বুকিং নেই।</p>'}
-    </section>
+    <section class="panel upcoming"><div class="row"><h2>${staff?t('Latest classes','সাম্প্রতিক ক্লাস'):t('Coming up','সামনের ক্লাস')}</h2>
+      ${btn('page',t('View all','সব দেখুন'),'text','data-view="bookings"')}</div>
+      ${items.slice(0,3).map(b=>bookingCard(b,slots.find(s=>s.id===b.slotId),staff,students,true)).join('')||
+        `<p class="hint">${t('No more classes this week.','এই সপ্তাহে আর কোনো ক্লাস নেই।')}</p>`}
+    </section>${download()}
   </aside>`
 }
 export function dashboard({user,view,day,week,data,demo,loading,failure}) {
-  const staff = user.role==='tutor'
-  const {students,bookings,slots}=data
+  const staff=user.role==='tutor',archive=view==='archive'&&staff
+  const {students,bookings,slots,alerts,seenAt}=data
   const daySlots=slots.filter(s=>dayOf(s.start)===day)
   let content
-  if(failure) content=`<section class="panel">${empty('তথ্য লোড করা যায়নি',escape(failure))}${btn('retry','আবার চেষ্টা করুন','wide')}</section>`
-  else if(view==='students') content=`<section class="panel directory">
-    <div class="row"><h2>শিক্ষার্থী (${bn(students.length)})</h2>${btn('add',icon('user-round-plus')+'শিক্ষার্থী যোগ করুন','primary')}</div>
-    <label class="field">${icon('search')}<input id="filter" aria-label="শিক্ষার্থী খুঁজুন" placeholder="নাম বা আইডি দিয়ে খুঁজুন"></label>
-    <div id="people">${people(students,'',slots,bookings)}</div>
+  if(failure) content=`<section class="panel">${empty(t('Could not load your schedule','তথ্য লোড করা যায়নি'),escape(failure))}${btn('retry',t('Try again','আবার চেষ্টা করুন'),'wide')}</section>`
+  else if(view==='documents') content=`<section class="panel directory">
+    <div class="row"><h2>${t('Documents','নথি')}</h2>${staff?btn('upload',icon('plus')+t('Upload','আপলোড'),'primary'):''}</div>
+    <label class="field">${icon('search')}<input id="fileFilter" placeholder="${t('Search by title or filename','শিরোনাম বা ফাইলের নাম খুঁজুন')}" aria-label="${t('Search documents','নথি খুঁজুন')}"></label>
+    <div id="fileList">${fileList(data.documents,staff)}</div></section>`
+  else if(view==='students'&&staff) content=`<section class="panel directory">
+    <div class="row"><h2>${t('Students','শিক্ষার্থী')} (${digits(students.length)})</h2>${btn('add',icon('user-round-plus')+t('Add student','শিক্ষার্থী যোগ করুন'),'primary')}</div>
+    <label class="field">${icon('search')}<input id="filter" aria-label="${t('Find a student','শিক্ষার্থী খুঁজুন')}" placeholder="${t('Search by name or ID','নাম বা আইডি দিয়ে খুঁজুন')}"></label>
+    <div id="people">${loading?loadingText():people(students,'')}</div>
     </section>`
-  else if(view==='bookings') content=`<section class="panel booking-list">
-    ${weekNavigation(week)}<div class="row subtitle"><h2>${staff?'সব বুকিং':'আমার বুকিং'} (${bn(bookings.length)})</h2><small>ঢাকা সময়</small></div>
-    ${loading?'লোড হচ্ছে…':bookings.map(b=>bookingCard(b,slots.find(s=>s.id===b.slotId),staff,students,false)).join('')||
-      empty('এই সপ্তাহে কোনো বুকিং নেই','অন্য সপ্তাহ বেছে নিন বা সময়সূচি দেখুন।')}
+  else if(view==='bookings'||archive) content=`<section class="panel booking-list">
+    ${weekNavigation(week,archive)}<div class="row subtitle"><h2>${archive?t('Past classes','আগের ক্লাস'):staff?t('All classes','সব ক্লাস'):mine()} (${digits(bookings.length)})</h2><small>${dhaka()}</small></div>
+    ${archive?`<p class="archive-note">${t('These times were scheduled. Attendance was not recorded.','এগুলো আগের সপ্তাহের নির্ধারিত ক্লাস। উপস্থিতি রেকর্ড করা হয়নি।')}</p>`:''}
+    ${loading?loadingText():bookings.map(b=>bookingCard(b,slots.find(s=>s.id===b.slotId),staff,students,false)).join('')||
+      empty(t('No classes this week','এই সপ্তাহে কোনো ক্লাস নেই'),t('Try another week or view your schedule.','অন্য সপ্তাহ বেছে নিন বা সময়সূচি দেখুন।'))}
     </section>`
-  else content=`${hero(user,slots,bookings)}
+  else content=`${hero(user,slots,day,alerts,demo)}
     <div class="board">
       <section class="panel schedule">${weekNavigation(week)}${dayButtons(week,day,slots)}
-        <div class="row subtitle"><h2>${weekday(day)}, ${dateText(day)}</h2><small>${bn(daySlots.length)}টি স্লট</small></div>
-        ${loading?empty('লোড হচ্ছে…'):daySlots.map(slot=>slotRow(slot,staff,bookings.some(b=>b.slotId===slot.id))).join('')||
-          empty('এই দিনে কোনো স্লট নেই', staff?'নতুন স্লট যোগ করে সময় প্রকাশ করুন।':'অন্য দিন বা সপ্তাহ বেছে দেখুন।')}
-        ${staff ? btn('new',icon('plus')+'এই দিনে স্লট যোগ করুন','wide outline-button',day<dayOf(Date.now())?'disabled':''):''}
+        <div class="row subtitle"><h2>${when(day)}</h2><small>${count(daySlots.length,'slot','slots','টি স্লট')}</small></div>
+        ${loading?empty(loadingText()):daySlots.map(s=>slotRow(s,staff,bookings.some(b=>b.slotId===s.id))).join('')||
+          empty(t('No slots on this day','এই দিনে কোনো স্লট নেই'),staff?t('Add a time to share your availability.','নতুন স্লট যোগ করে সময় প্রকাশ করুন।'):t('Try another day or week.','অন্য দিন বা সপ্তাহ বেছে দেখুন।'))}
+        ${staff?btn('new',icon('plus')+t('Add a time on this day','এই দিনে স্লট যোগ করুন'),'wide outline-button',day<dayOf(Date.now())?'disabled':''):''}
       </section>
+      ${staff?'':`<section class="request-section" aria-labelledby="request-title">
+        <span class="request-art">${icon('calendar-plus',29)}</span>
+        <div><h2 id="request-title">${critical()}</h2>
+        <p>${t('Can’t find a suitable time? Suggest a different date and time to your tutor.','সুবিধামতো সময় পাচ্ছেন না? শিক্ষককে অন্য দিন ও সময়ের প্রস্তাব দিন।')}</p></div>
+        ${btn('critical',t('Propose a time','সময় প্রস্তাব করুন')+icon('arrow-right',20),'primary')}</section>`}
       ${sidebar(staff,slots,bookings,students)}
     </div>`
-  return header(user,view,demo)+`<main class="wrap workspace">${content}</main>`
+  const due=alerts.find(a=>a.kind==='reminder'&&a.changedAt>seenAt)
+  return header(user,view,alerts.some(a=>a.changedAt>seenAt))+`<main class="wrap workspace">${due?`<div role="status" class="row request-help">${t('Class starts','ক্লাস শুরু')} ${countdown(due.start)} ${btn('alerts',icon('bell')+t('View','দেখুন'),'text')}</div>`:''}${content}</main>`
 }
-export function people(students,query,slots,bookings) {
+function countdown(ms) {
+  const m=Math.max(1,Math.ceil((ms-Date.now())/60000))
+  const time=(m>=60?digits(Math.floor(m/60))+t('h ',' ঘণ্টা '):'')+digits(m%60)+t(' min',' মিনিট')
+  return t('in '+time,time+' পরে')
+}
+export const sizeText=n=>n>=1048576?digits((n/1048576).toFixed(1))+' MiB':digits(Math.ceil(n/1024))+' KiB'
+export function fileList(files=[],staff,query='') {
+  return files.filter(f=>(f.title+' '+f.name).toLowerCase().includes(query.trim().toLowerCase())).map(f=>{
+    const attr=`data-file="${escape(f.id)}"`
+    return `<div class="row person material"><div><h3>${escape(f.title||f.name)}</h3><p>${f.title?escape(f.name)+' · ':''}${sizeText(f.size)} · ${dateText(f.createdAt)}${staff?' · '+(f.everyone?all():t('Selected students','নির্বাচিত শিক্ষার্থী')):''}</p></div>
+      <div class="flex">${smallBtn('downloadFile','download',t('Download','ডাউনলোড'),attr)}${staff?smallBtn('deleteFile','trash',t('Remove','মুছুন'),attr):''}</div></div>`
+  }).join('')||empty(query?t('No matches','কিছু পাওয়া যায়নি'):t('No documents yet','এখনও কোনো নথি নেই'))
+}
+export function uploadForm(students) {
+  return `<form id="upload" novalidate>
+    <label>${t('Choose a file','ফাইল বাছুন')}<input type="file" name="file" accept=".pdf,.docx,.png,.jpg,.jpeg"></label>
+    <small>PDF · DOCX · PNG · JPEG · ${t('up to 5 MiB','সর্বোচ্চ ৫ মিবি')}</small><small id="fileSize"></small>
+    <label>${t('Title (optional)','শিরোনাম (ঐচ্ছিক)')}<input name="title" maxlength="100"></label>
+    <label>${t('Share with','যারা দেখবে')}<select name="audience"><option value="selected">${t('Selected students','নির্বাচিত শিক্ষার্থী')}</option><option value="everyone">${all()}</option></select></label>
+    <fieldset><legend id="selectedCount"></legend><div class="choices">${students.map(s=>`<label><input type="checkbox" name="assigned" value="${escape(s.uid)}">${escape(s.name)} <small>${escape(s.id)}</small></label>`).join('')||t('Add a student first.','আগে শিক্ষার্থী যোগ করুন।')}</div></fieldset>
+    ${err}<button class="primary wide">${t('Share document','নথি শেয়ার করুন')}</button></form>`
+}
+export const deleteFileView=file=>`<p>${escape(file.name)}</p>${submit('deleteFile',t('Remove for everyone','সবার জন্য মুছুন'),'danger')}`
+export function people(students,query) {
   const list=students.filter(s=>(s.name+' '+s.id).toLowerCase().includes(query.trim().toLowerCase()))
   return list.map(s=>`<div class="row person"><div class="flex"><span class="avatar">${escape(s.name[0])}</span>
-    <div><h3>${escape(s.name)}</h3><p>আইডি · ${escape(s.id)}</p></div></div>
-    ${btn('new',icon('calendar-plus')+'স্লট দিন','soft',`data-uid="${escape(s.uid)}"`)}</div>`).join('')||
-    empty(query?'কাউকে পাওয়া যায়নি':'এখনও শিক্ষার্থী নেই', query?'নাম বা আইডি যাচাই করুন।':'প্রথমে একজন শিক্ষার্থী যোগ করুন।')
+    <div><h3>${escape(s.name)}</h3><p>${t('ID','আইডি')} · ${escape(s.id)}</p></div></div>
+    ${btn('new',icon('calendar-plus')+t('Add time','স্লট দিন'),'soft',`data-uid="${escape(s.uid)}"`)}</div>`).join('')||
+    empty(query?t('No matches','কাউকে পাওয়া যায়নি'):t('No students yet','এখনও শিক্ষার্থী নেই'),query?t('Check the name or ID.','নাম বা আইডি যাচাই করুন।'):t('Add your first student.','প্রথমে একজন শিক্ষার্থী যোগ করুন।'))
 }
-
-const submit = (action,text,cls='primary') => `<form id="${action}">${err}<button class="wide ${cls}">${text}</button></form>`
-export const confirmReset = () => `<p>এই ব্রাউজারে ডেমোর সব পরিবর্তন মুছে যাবে। আবার নমুনা তথ্য দিয়ে শুরু করবেন?</p>${submit('resetDemo','রিসেট করুন','danger')}`
+const submit=(action,text,cls='primary')=>`<form id="${action}">${err}<button class="wide ${cls}">${text}</button></form>`
+export const confirmReset=()=>`<p>${t('Clear all demo changes in this browser and start over with sample data?','এই ব্রাউজারে ডেমোর সব পরিবর্তন মুছে যাবে। আবার নমুনা তথ্য দিয়ে শুরু করবেন?')}</p>${submit('resetDemo',t('Reset','রিসেট করুন'),'danger')}`
 export function studentForm() {
-  return `<form id="addStudent">
-    <label>শিক্ষার্থীর নাম<input name="name" autocomplete="off" maxlength="60" placeholder="যেমন, রাইসা খান" required></label>
-    <label>শিক্ষার্থী আইডি<input name="id" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="24" placeholder="যেমন, raisa01" required>
-      <small>৩–২৪টি ইংরেজি অক্ষর, সংখ্যা, হাইফেন বা আন্ডারস্কোর</small></label>
+  return `<form id="addStudent" novalidate>
+    <label>${t('Student name','শিক্ষার্থীর নাম')}<input name="name" autocomplete="off" maxlength="60" placeholder="${t('Full name','পুরো নাম')}" required></label>
+    <label>${studentID()}<input name="id" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="24" placeholder="${t('For example, raisa01','যেমন, raisa01')}" required>
+      <small>${t('3–24 English letters, numbers, hyphens or underscores','৩–২৪টি ইংরেজি অক্ষর, সংখ্যা, হাইফেন বা আন্ডারস্কোর')}</small></label>
     ${passwordInput('',true)}
-    <p class="hint">আইডি ও পাসওয়ার্ড শিক্ষার্থীকে ব্যক্তিগতভাবে দিন। পরে পাসওয়ার্ড দেখা যাবে না।</p>
-    ${err}<button class="primary wide">${icon('user-round-plus')}অ্যাকাউন্ট তৈরি করুন</button>
+    <p class="hint">${t('Share the ID and password privately. You can’t view the password later.','আইডি ও পাসওয়ার্ড শিক্ষার্থীকে ব্যক্তিগতভাবে দিন। পরে পাসওয়ার্ড দেখা যাবে না।')}</p>
+    ${err}<button class="primary wide">${icon('user-round-plus')}${t('Create account','অ্যাকাউন্ট তৈরি করুন')}</button>
   </form>`
 }
-const clockInput = ms => new Date(ms + 21600000).toISOString().slice(11,16)
-export function slotForm(students,day,original,uid,slots) {
+const clockInput=ms=>new Date(ms+21600000).toISOString().slice(11,16)
+function dateFields(day,original,slots=[]) {
   const today=dayOf(Date.now())
   let start=Math.max(day,today)+16*3600000
-  if(start<=Date.now()) start=dayOf(Date.now())+(Math.floor((Date.now()-today)/3600000)+1)*3600000
-  while(slots.some(s=>s.start<start+3600000 && s.end>start)) start+=3600000
+  if(start<=Date.now()) start=today+(Math.floor((Date.now()-today)/3600000)+1)*3600000
+  while(slots.some(s=>s.start<start+3600000&&s.end>start)) start+=3600000
   if(dayOf(start)!==dayOf(start+3600000)) start=dayOf(start)+DAY+16*3600000
-  const chosen=original?.assigned || (uid?[uid]:[])
+  return `<label>${t('Date','তারিখ')}<input name="date" type="date" required min="${dateInput(today)}" value="${dateInput(original?.start??start)}"></label>
+    <div class="fields">
+      <label>${t('Start (Dhaka)','শুরু (ঢাকা সময়)')}<input name="from" type="time" required value="${clockInput(original?.start??start)}"></label>
+      <label>${t('End','শেষ')}<input name="to" type="time" required value="${clockInput(original?.end??start+3600000)}"></label>
+    </div><small class="date-preview"></small>`
+}
+export function slotForm(students,day,original,uid,slots) {
+  const chosen=original?.assigned||(uid?[uid]:[])
   const everyone=original?original.everyone:!uid
-  return `<form id="slotForm" data-id="${original?.id||''}">
-    <label>তারিখ<input name="date" type="date" required min="${dateInput(today)}" value="${dateInput(original?.start??start)}"></label>
+  return `<form id="slotForm" novalidate data-id="${original?.id||''}">${dateFields(day,original,slots)}
     <div class="fields">
-      <label>শুরু (ঢাকা সময়)<input name="from" type="time" required value="${clockInput(original?.start??start)}"></label>
-      <label>শেষ<input name="to" type="time" required value="${clockInput(original?.end??start+3600000)}"></label>
+      <label>${t('Visible to','কারা দেখবে?')}<select name="audience"><option value="everyone">${all()}</option><option value="selected" ${everyone?'':'selected'}>${t('Selected students','নির্বাচিত শিক্ষার্থী')}</option></select></label>
+      ${original?'':`<label>${t('Repeat weekly','কত সপ্তাহ')}<select name="weeks">${Array.from({length:12},(_,i)=>`<option value="${i+1}">${i?digits(i+1)+t(' weeks',' সপ্তাহ'):t('Once','শুধু এই দিন')}</option>`).join('')}</select></label>`}
     </div>
-    <div class="fields">
-      <label>কারা দেখবে?<select name="audience"><option value="everyone">সব শিক্ষার্থী</option><option value="selected" ${everyone?'':'selected'}>নির্বাচিত শিক্ষার্থী</option></select></label>
-      ${original?'':`<label>কত সপ্তাহ<select name="weeks">${Array.from({length:12},(_,i)=>`<option value="${i+1}">${i?bn(i+1)+' সপ্তাহ':'শুধু এই দিন'}</option>`).join('')}</select></label>`}
-    </div>
-    <p class="hint">প্রতি স্লটে শুধু একজন বুক করতে পারবে।</p>
-    <fieldset ${everyone?'hidden':''}><legend>কারা বুক করতে পারবে?</legend>
-      <div class="row pick"><small id="selectedCount">${bn(chosen.length)} জন নির্বাচিত</small>${students.length<=20?btn('all','সবাইকে বাছুন','text'):''}</div>
-      <div class="choices">${students.map(s=>`<label><input name="assigned" type="checkbox" value="${escape(s.uid)}" ${chosen.includes(s.uid)?'checked':''}>${escape(s.name)} <small>${escape(s.id)}</small></label>`).join('')||'আগে শিক্ষার্থী যোগ করুন।'}</div>
+    <p class="hint">${t('Each time is for one student.','প্রতিটি সময় একজন শিক্ষার্থীর জন্য।')}</p>
+    <fieldset ${everyone?'hidden':''}><legend>${t('Who can choose this time?','কারা সময়টি বেছে নিতে পারবে?')}</legend>
+      <div class="row pick"><small id="selectedCount"></small>${students.length<=20?btn('all',t('Select all','সবাইকে বাছুন'),'text'):''}</div>
+      <div class="choices">${students.map(s=>`<label><input name="assigned" type="checkbox" value="${escape(s.uid)}" ${chosen.includes(s.uid)?'checked':''}>${escape(s.name)} <small>${escape(s.id)}</small></label>`).join('')||t('Add a student first.','আগে শিক্ষার্থী যোগ করুন।')}</div>
     </fieldset>
-    ${err}<button class="primary wide">${icon('calendar-check')}${original?'পরিবর্তন সংরক্ষণ করুন':'স্লট প্রকাশ করুন'}</button>
+    ${err}<button class="primary wide">${icon('calendar-check')}${original?t('Save changes','পরিবর্তন সংরক্ষণ করুন'):t('Publish time','স্লট প্রকাশ করুন')}</button>
   </form>`
 }
 export function slotView(slot,staff,bookings,students,action) {
@@ -210,19 +275,58 @@ export function slotView(slot,staff,bookings,students,action) {
   const closed=slot.start<=Date.now()
   const summary=`<div class="summary">
     <p>${icon('calendar-days',17)}${weekday(slot.start)}, ${dateText(slot.start,{day:'numeric',month:'long',year:'numeric'})}</p>
-    <p>${icon('clock',17)}${timeRange(slot)} · ঢাকা</p>
-    <p>${icon('users-round',17)}${slot.count?'বুক হয়েছে':'খালি আছে'} · ১ জন</p>
+    <p>${icon('clock',17)}${timeRange(slot)} · ${dhaka()}</p>
+    <p>${icon('users-round',17)}${slot.count?bookedLabel():openLabel()} · ${t('1 seat','১ জন')}</p>
   </div>`
-  if(action==='remove') return summary+'<p>এই তারিখের স্লটটি মুছে যাবে। অন্য সপ্তাহের স্লট অপরিবর্তিত থাকবে।</p>'+submit('remove','স্লট মুছে ফেলুন','danger')
-  if(action==='cancel') return summary+'<p>বুকিং বাতিল করলে অন্য শিক্ষার্থী এই আসনটি বুক করতে পারবে।</p>'+submit('cancel','হ্যাঁ, বুকিং বাতিল করুন','danger')
-  if(action==='book') return summary+`<form id="book"><label>মন্তব্য (ঐচ্ছিক)<textarea rows="3" maxlength="400" name="comment" placeholder="শিক্ষককে কিছু জানাতে চাইলে লিখুন…"></textarea></label><small>শুধু আপনি ও শিক্ষক এই মন্তব্য দেখতে পাবেন।</small>${err}<button class="wide primary">${icon('check')}বুকিং নিশ্চিত করুন</button></form>`
-  if(!staff) return summary+(booked.length?`<p class="booked-line">${icon('circle-check')}বুক করেছেন · ${bookedTime(booked[0])}</p>${note(booked[0])}`:'')+
-    (!closed && booked.length?btn('cancel','বুকিং বাতিল করুন','danger-outline wide',`data-id="${slot.id}"`):'')
-  return summary+`<h3>যারা দেখতে পারবে</h3>
-    <p>${slot.everyone?'সব শিক্ষার্থী':slot.assigned.map(uid=>escape(studentName(students,uid))).join(', ')}</p>
-    <h3 class="section-title">বুকিং (${bn(slot.count)})</h3>
-    ${booked.map(b=>`<div class="record"><b>${escape(studentName(students,b.uid))}</b> <small>${escape(students.find(s=>s.uid===b.uid)?.id)}</small><p>বুক করেছেন · ${bookedTime(b)}</p>${note(b)}</div>`).join('')||'<p>এখনও কোনো বুকিং নেই।</p>'}
-    ${closed?'':slot.count?'<p class="hint">বুকিং থাকলে সময় পরিবর্তন বা স্লট মুছে ফেলা যায় না।</p>':
-      `<div class="row actions">${btn('edit',icon('pencil')+'সম্পাদনা','soft',`data-id="${slot.id}"`)}
-      ${btn('remove',icon('trash')+'মুছুন','danger-outline',`data-id="${slot.id}"`)}</div>`}`
+  if(action==='remove') return summary+`<p>${t('Only this date will be removed. Other weeks stay the same.','এই তারিখের স্লটটি মুছে যাবে। অন্য সপ্তাহের স্লট অপরিবর্তিত থাকবে।')}</p>`+submit('remove',t('Delete slot','স্লট মুছে ফেলুন'),'danger')
+  if(action==='cancel') return summary+`<p>${t('Cancelling makes this time available to another student.','ক্লাস বাতিল করলে অন্য শিক্ষার্থী এই সময়টি বেছে নিতে পারবে।')}</p>`+submit('cancel',t('Yes, cancel class','হ্যাঁ, ক্লাস বাতিল করুন'),'danger')
+  if(action==='book') return summary+`<form id="book"><label>${t('Comment (optional)','মন্তব্য (ঐচ্ছিক)')}<textarea rows="3" maxlength="400" name="comment" placeholder="${t('Leave a note for your tutor…','শিক্ষককে কিছু জানাতে চাইলে লিখুন…')}"></textarea></label><small>${t('Only you and your tutor can see this comment.','শুধু আপনি ও শিক্ষক এই মন্তব্য দেখতে পাবেন।')}</small>${err}<button class="wide primary">${icon('check')}${t('Confirm class','ক্লাস নিশ্চিত করুন')}</button></form>`
+  const attrs=`data-id="${slot.id}"`
+  if(!staff) return summary+(booked.length?`<p class="booked-line">${icon('circle-check')}${t('Confirmed on','নিশ্চিত করেছেন')} · ${bookedTime(booked[0])}</p>${note(booked[0])}`:'')+
+    (!closed&&booked.length?btn('calendar',icon('download')+t('Add to calendar (.ics)','ক্যালেন্ডারে যোগ করুন (.ics)'),'soft wide',attrs)+btn('cancel',t('Cancel class','ক্লাস বাতিল করুন'),'danger-outline wide',attrs):'')
+  return summary+`<h3>${t('Visible to','যারা দেখতে পারবে')}</h3>
+    <p>${slot.everyone?all():slot.assigned.map(uid=>escape(studentName(students,uid))).join(', ')}</p>
+    <h3 class="section-title">${t('Classes','ক্লাস')} (${digits(slot.count)})</h3>
+    ${booked.map(b=>`<div class="record"><b>${escape(studentName(students,b.uid))}</b> <small>${escape(students.find(s=>s.uid===b.uid)?.id)}</small><p>${t('Confirmed on','নিশ্চিত করেছেন')} · ${bookedTime(b)}</p>${note(b)}</div>`).join('')||`<p>${t('No student has chosen this time yet.','এখনও কেউ এই সময়টি বেছে নেয়নি।')}</p>`}
+    ${closed?'':slot.count?`<p class="hint">${t('Confirmed classes cannot be edited or removed.','ক্লাস নিশ্চিত হলে সময় পরিবর্তন বা মুছে ফেলা যায় না।')}</p>`:
+      `<div class="row actions">${btn('edit',icon('pencil')+t('Edit','সম্পাদনা'),'soft',attrs)}
+      ${btn('remove',icon('trash')+t('Delete','মুছুন'),'danger-outline',attrs)}</div>`}`
 }
+export function criticalView(day) {
+  return `<p class="request-help">${t('Request a different time in Bangladesh. Your tutor must confirm it separately.','বাংলাদেশ সময় অনুযায়ী আলাদা সময়ের আবেদন করুন। শিক্ষক সম্মতি দিলে তবেই সময় নিশ্চিত হবে।')}</p>
+    <form id="critical" novalidate>${dateFields(day)}
+    <label class="reason">${t('Reason or message (optional)','কারণ বা বার্তা (ঐচ্ছিক)')}<textarea name="reason" maxlength="400" rows="2" placeholder="${t('Never include passwords or codes','পাসওয়ার্ড বা গোপন কোড লিখবেন না')}"></textarea></label>
+    <div class="preview-message"><div class="row"><b>${t('Application in Bengali','বাংলা আবেদনপত্র')}</b>${btn('copy',t('Copy','কপি করুন'),'text')}</div>
+      <textarea readonly rows="4" aria-label="${t('Application text','আবেদনপত্র')}"></textarea></div>
+    <small class="contact-state" role="status"></small>${err}
+    <button class="primary wide">${t('Apply via WhatsApp','হোয়াটসঅ্যাপে আবেদন করুন')}${icon('arrow-up-right')}</button>
+    <small>${t('Review the message and tap Send in WhatsApp. Wait for your tutor to confirm the time.','হোয়াটসঅ্যাপে বার্তাটি দেখে পাঠান বোতাম চাপুন। শিক্ষকের সম্মতির জন্য অপেক্ষা করুন।')}</small></form>`
+}
+export function alertView({alerts,seenAt,students},staff) {
+  const rows=[...alerts].sort((a,b)=>b.changedAt-a.changedAt)
+  if(!rows.length) return empty(t('No notifications yet','কোনো বিজ্ঞপ্তি নেই'),t('Class updates will appear here.','ক্লাসের খবর এখানে দেখবেন।'))
+  const unread=rows.filter(a=>a.changedAt>seenAt).length
+  return `<div class="row"><small>${digits(unread)} ${t('unread','অপঠিত')}</small>${unread?btn('read',t('Mark all as read','সব পড়া হয়েছে'),'text'):''}</div>`+
+    rows.map(a=>{
+      if(a.kind==='document')return `<div class="notice ${a.changedAt>seenAt?'fresh':''}">${icon('notebook')}<div><b>${t('New document','নতুন নথি')}</b><p>${escape(a.name)}</p>${btn('page',t('Open documents','নথি দেখুন'),'text','data-view="documents"')}</div></div>`
+      const cancelled=a.kind==='cancelled'
+      const label=a.kind==='reminder'?t('Class starts ','ক্লাস শুরু ')+countdown(a.start):cancelled?t('Class cancelled','ক্লাস বাতিল হয়েছে'):a.start>Date.now()?t('Upcoming class','সামনের ক্লাস'):t('Past class','আগের ক্লাস')
+      return `<div class="notice ${a.changedAt>seenAt?'fresh':''}">${icon(cancelled?'x':'calendar-check',21)}<div>
+        <b>${label}</b>${staff?`<p>${escape(studentName(students,a.uid))}</p>`:''}
+        <p>${when(a.start)} · ${timeText(a.start)}</p>
+        ${cancelled?'':btn('jump',t('View schedule','সময়সূচি দেখুন'),'text',`data-day="${dayOf(a.start)}"`)}</div></div>`
+    }).join('')
+}
+export const installView=()=>`<div class="identity"><img src="/mark.svg" width="60" height="60" alt=""><h3>ClassCue</h3></div>
+  <ol class="install-guide"><li>${t('Open ClassCue in Chrome on Android.','অ্যান্ড্রয়েডে ক্রোম দিয়ে ClassCue খুলুন।')}</li>
+  <li>${t('Open the ⋮ menu and choose Add to Home screen.','⋮ মেনু থেকে হোম স্ক্রিনে যোগ করুন বেছে নিন।')}</li>
+  <li>${t('Tap Install or Create shortcut, then confirm.','ইনস্টল অথবা শর্টকাট তৈরি করুন চাপুন ও নিশ্চিত করুন।')}</li></ol>
+  <p class="hint">${t('Use the secure HTTPS site on your phone. This computer’s local preview works only on this computer. A connection is required to view or choose class times.','ফোনে নিরাপদ HTTPS সাইটটি ব্যবহার করুন। এই কম্পিউটারের লোকাল ডেমো শুধু এখানেই চলে। ক্লাস দেখতে বা সময় বাছতে ইন্টারনেট প্রয়োজন।')}</p>`
+export const titles=()=>({
+  upload:t('Share document','নথি শেয়ার করুন'),deleteFile:t('Remove document?','নথি মুছবেন?'),
+  critical:critical(),alerts:t('Notifications','বিজ্ঞপ্তি'),install:t('Download for Android','অ্যান্ড্রয়েডের জন্য ডাউনলোড করুন'),
+  book:t('Choose a time','সময় বাছুন'),details:t('Class details','ক্লাসের বিস্তারিত'),cancel:t('Cancel class?','ক্লাস বাতিল করবেন?'),remove:t('Delete slot?','স্লট মুছবেন?'),
+  demo:t('Local demo','লোকাল ডেমো'),reset:t('Reset demo?','ডেমো রিসেট করবেন?'),profile:t('My account','আমার অ্যাকাউন্ট'),
+  add:t('Add student','শিক্ষার্থী যোগ করুন'),edit:t('Edit time','স্লট সম্পাদনা'),new:t('Add time','নতুন স্লট')
+})
+export const startupError=()=>`<header class="plain"><div class="wrap">${logo()}${toggle()}${initiative}</div></header><main class="wrap workspace"><section class="panel">${empty(t('Could not connect to Firebase','Firebase সংযোগ পাওয়া যায়নি'),t('Check Hosting setup and your connection.','হোস্টিং সেটআপ ও ইন্টারনেট সংযোগ পরীক্ষা করুন।'))}${btn('reload',t('Retry','আবার চেষ্টা করুন'),'wide primary')}</section></main>`
