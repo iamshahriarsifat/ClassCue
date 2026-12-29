@@ -1,0 +1,145 @@
+@import url("base.css");
+
+@media(max-width:1100px){
+  .wrap{width:94%}
+  nav{gap:15px}
+  .account-name{display:none}
+  .panel{padding:22px}
+  .auth{padding:33px}
+  .board{gap:16px;grid-template-columns:minmax(0,1fr) 289px}
+  aside .panel{padding:18px}
+  .hero .study{right:3%}
+  .slot-status{gap:10px}
+}
+@media(max-width:960px){
+  .board{grid-template-columns:minmax(0,1fr)}
+  aside{grid-template-columns:1fr 1fr;align-items:start}
+  .hero{padding:22px 26px}
+  .wrap{width:92%}
+  .login{gap:4%;grid-template-columns:1fr minmax(350px,400px)}
+  .intro h1{font-size:40px}
+  .intro p{font-size:16px}
+  .intro .study{margin:20px 0 0}
+  .logo{font-size:23px;gap:6px}
+  .logo img{width:36px;height:36px}
+  header .wrap{gap:9px}
+  nav{gap:8px}
+  nav button{font-size:15px;gap:6px}
+}
+@media(max-width:810px){
+  header:not(.plain) .wrap{flex-wrap:wrap;padding-top:13px;gap:6px}
+  nav{order:3;width:100%;min-height:48px;justify-content:center;gap:24px}
+  nav button{font-size:16px}
+  .account-name{display:inline}
+  .hero .study{height:auto;width:40%;right:2%;bottom:4%}
+  .hero>div{max-width:62%}
+  .hero{min-height:154px}
+  .hero h1{font-size:27px}
+  .workspace{padding-top:20px}
+  .auth{padding:27px}
+  .intro h1{font-size:34px}
+  .login{grid-template-columns:1fr 355px}
+  .intro br:not(h1 br){display:none}
+}
+@media(max-width:710px){
+  .login{display:flex;flex-direction:column;max-width:430px;gap:20px;padding:12px 0 0}
+  .intro{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 4px}
+  .intro p{display:none}
+  .intro h1{font-size:clamp(24px,7vw,32px);letter-spacing:-.5px}
+  .intro .study{width:43%;margin:0}
+  .auth{width:100%;border-radius:21px}
+  .auth h2{font-size:24px}
+  .plain .wrap{min-height:72px}
+  .hero{padding:21px;min-height:145px}
+  .hero h1{font-size:24px}
+  .hero p{font-size:15px}
+  .hero-meta{font-size:13px;gap:5px}
+  .hero-meta span{margin:0 3px}
+  .hero-meta svg{width:16px}
+  .days{gap:6px}
+  .days button{padding:9px 0;border-radius:12px}
+  .week h2{font-size:18px}
+  .slot-status{display:flex;flex-direction:column-reverse;align-items:end;gap:4px}
+  .slot-status .seats{font-size:12px;gap:4px}
+  .slot-status svg{width:14px}
+  .slot-status button,.unavailable{width:96px;min-height:40px;font-size:14px}
+  aside{grid-template-columns:minmax(0,1fr);gap:15px}
+  .outline{order:2}
+  .panel:not(.auth){padding:18px}
+  .account-name{display:none}
+  .controls{gap:5px}
+  .square{min-height:36px;width:36px}
+  .today{min-height:36px;padding:5px 10px;font-size:15px}
+  .directory button{padding:8px 12px;font-size:15px}
+}
+@media(max-width:540px){
+  :root{--radius:17px}
+  .wrap{width:93%}
+  header .wrap{padding-inline:3px}
+  .profile,.profile-button{gap:8px}
+  .profile-button>svg{display:none}
+  .tag{font-size:12px;gap:5px;padding:4px 9px}
+  .logo{font-size:22px}
+  .logo img{width:34px;height:34px}
+  .avatar{width:35px;height:35px}
+  nav{justify-content:space-evenly;gap:5px;min-height:46px}
+  nav button{font-size:15px;padding-inline:4px}
+  nav svg{width:17px}
+  .workspace{padding-top:15px}
+  .hero{border-radius:17px;padding:17px 16px;min-height:133px;margin-bottom:14px}
+  .hero h1{font-size:22px}
+  .hero p{font-size:14px;margin:5px 0 10px;line-height:1.5}
+  .hero button{min-height:36px;font-size:14px;padding:6px 11px}
+  .hero .study{bottom:9%;width:41%;right:.5%}
+  .hero-meta{font-size:12px}
+  .hero-meta svg:last-child,.hero-meta span{display:none}
+  .hero-meta{font-size:0;gap:0}
+  .hero-meta svg:first-child{display:none}
+  .hero p{margin-bottom:0}
+  .hero button{margin-top:10px}
+  .hero:has(.hero-meta){min-height:116px}
+  .panel:not(.auth){padding:16px}
+  .row{gap:8px}
+  .week h2{font-size:16px;max-width:57%}
+  .week .square{min-height:34px;width:33px;border-radius:9px}
+  .today{min-height:34px;padding:5px 9px;border-radius:9px}
+  .days{margin:15px 0;gap:4px}
+  .days button{font-size:12px;gap:2px;border-radius:10px}
+  .days b{font-size:18px}
+  .days i{width:4px;height:4px}
+  .subtitle{padding-bottom:11px}
+  .subtitle h2{font-size:16px}
+  .slot{padding:14px 0}
+  .slot .brief{gap:9px}
+  .subject{width:39px;height:39px;border-radius:11px}
+  .subject svg{width:20px}
+  .slot h3,.person h3{font-size:16px}
+  .slot .brief p,.person p{font-size:13px}
+  .person .flex{gap:8px}
+  .slot-status button,.unavailable{width:87px;min-height:38px;font-size:14px;gap:3px;padding-inline:4px}
+  .auth{padding:23px}
+  .auth .wide{min-height:48px}
+  .switch{margin:18px 0}
+  .switch button{font-size:15px;padding:8px}
+  .directory .row>h2{font-size:17px}
+  .directory button{padding:7px 9px;gap:5px}
+  .fields{gap:10px}
+  .fields input,.fields select{padding-inline:9px}
+  dialog{padding:19px;border-radius:18px}
+  .modal-title h2{font-size:20px}
+  footer{padding:22px 0}
+}
+@media(max-width:370px){
+  .slot .subject,.person .avatar,.directory button svg{display:none}
+  .panel:not(.auth){padding:13px}
+  .auth{padding:19px}
+  .hero h1{font-size:19px}
+  .logo{font-size:20px}
+  nav button{font-size:14px;gap:4px}
+  .week .square{width:30px}
+  .day button{font-size:11px}
+  .week h2{font-size:15px}
+  .intro h1{font-size:22px}
+  .sample{font-size:13px;padding-inline:9px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}

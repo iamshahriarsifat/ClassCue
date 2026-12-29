@@ -1,0 +1,24 @@
+{
+  "name": "classcue",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "node preview.mjs",
+    "start": "node preview.mjs",
+    "build": "node build.mjs",
+    "check": "node --check web/app.js && node --check web/views.js && node --check web/core.js && node --check web/demo.js && node --check cloud/firebase.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource-variable/noto-sans-bengali": "^6.0.0",
+    "firebase": "^13.5.1",
+    "lucide": "^1.96.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@playwright/test": "^1.66.1",
+    "esbuild": "^0.28.2",
+    "firebase-tools": "^16.0.1"
+  }
+}
