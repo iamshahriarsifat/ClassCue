@@ -35,10 +35,11 @@ npm test
 ৫. প্রকাশের সিদ্ধান্ত নেওয়ার পর নিচের কমান্ডগুলো চালান। `PROJECT_ID`-এর জায়গায় Console-এর সঠিক Project ID বসান। আগে Rules ও indexes পাঠান। Firestore → Indexes থেকে সবগুলো Enabled হওয়ার পরেই Hosting প্রকাশ করুন।
 
 ```sh
-npx firebase login
-npx firebase deploy --only firestore:rules,firestore:indexes --project PROJECT_ID
+npx -y firebase-tools@latest login
+npx -y firebase-tools@latest deploy --only auth --project PROJECT_ID
+npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes --project PROJECT_ID
 npm run build
-npx firebase deploy --only hosting --project PROJECT_ID
+npx -y firebase-tools@latest deploy --only hosting --project PROJECT_ID
 ```
 
 Hosting শুধু `dist` পরিবেশন করে। [Hosting-এর নিজস্ব কনফিগারেশন](https://firebase.google.com/docs/hosting/reserved-urls) থেকে অ্যাপ সংযোগ পায়। কনফিগারেশন না পেলে ডেমোতে চলে যায় না। প্রকাশের পরে দুই কাল্পনিক শিক্ষার্থী দিয়ে অনুমতি, লগইন ও সময় বাছাই আবার যাচাই করুন।

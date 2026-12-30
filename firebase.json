@@ -1,7 +1,7 @@
 {
   "hosting": {
     "public": "dist",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "study.svg"],
     "headers": [
       {"source":"**", "headers":[
         {"key":"X-Content-Type-Options","value":"nosniff"},
@@ -11,7 +11,14 @@
       ]}
     ]
   },
-  "firestore": {"rules":"firestore.rules","indexes":"firestore.indexes.json"},
+  "auth": {"providers": {"emailPassword": true}},
+  "firestore": {
+    "database":"(default)",
+    "edition":"standard",
+    "location":"asia-south2",
+    "rules":"firestore.rules",
+    "indexes":"firestore.indexes.json"
+  },
   "emulators": {
     "firestore":{"host":"127.0.0.1","port":8080},
     "auth":{"host":"127.0.0.1","port":9099},
