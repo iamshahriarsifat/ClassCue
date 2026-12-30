@@ -10,12 +10,13 @@ export const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({
 export const icon=(name,size=19)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`
 const btn=(action,label,cls='',attrs='')=>`<button type="button" data-act="${action}" class="${cls}" ${attrs}>${label}</button>`
 const smallBtn=(action,name,label,attrs='')=>btn(action,icon(name),'square',`aria-label="${label}" title="${label}" ${attrs}`)
-const logo=()=>btn('reload','<img src="mark.svg" width="40" height="40" alt="">ClassCue','logo',`aria-label="ClassCue" title="${t('Reload this page','পাতাটি আবার লোড করুন')}" lang="en"`)
+const logo=()=>`<a href="/" class="logo" rel="noopener noreferrer" aria-label="ClassCue"
+  title="${t('Click to refresh. Double-click to open in a new window.','রিফ্রেশ করতে একবার চাপুন। নতুন উইন্ডোতে খুলতে দুবার চাপুন।')}"><img src="mark.svg" width="40" height="40" alt=""><span lang="en">ClassCue</span></a>`
 const initiative='<a class="initiative" href="https://opekkhok.netlify.app/" target="_blank" rel="noopener noreferrer"><img width="47" height="43" src="opekkhok.svg" alt=""><span lang="en">An initiative by Opekkhok</span></a>'
-const illustration='<img class="study" src="study.svg" alt="">'
 const badge=()=>btn('demo','<i></i>'+t('Local demo','লোকাল ডেমো'),'tag')
 const toggle=()=>`<div class="preferences">${themeControl()}${btn('language',icon('globe',16)+t('বাংলা','EN'),'language',`aria-label="${t('Switch to Bengali','ইংরেজিতে দেখুন')}"`)}</div>`
 const download=()=>isInstalled()?'':btn('install',icon('download',17)+t('Download for Android','অ্যান্ড্রয়েডের জন্য ডাউনলোড করুন'),'install')
+const utilities=()=>`<div class="portal-tools">${download()}${btn('newWindow',icon('external-link',16)+t('Open new window','নতুন উইন্ডো খুলুন'),'install')}</div>`
 const err='<p class="error" role="alert"></p>'
 const passwordInput=(password='',creating=false)=>`<label>${t('Password','পাসওয়ার্ড')}
   <span class="field">${icon('lock-keyhole')}<input name="password" type="password" autocomplete="${creating?'new':'current'}-password" maxlength="128" required placeholder="${creating?t('At least 8 characters','অন্তত ৮ অক্ষর'):t('Enter your password','পাসওয়ার্ড লিখুন')}" value="${escape(password)}">
@@ -38,9 +39,9 @@ export function loginPage(role,demo) {
         <div class="portal-heading">
           <div class="portal-mark">${icon(tutor?'notebook':'graduation-cap',28)}</div>
           <div><h1>${portalTitle(role)}</h1>
-            <p>${tutor?t('Manage students, class times and materials.','শিক্ষার্থী, ক্লাসের সময় ও নথি পরিচালনা করুন।'):t('Your class schedule, notes and reminders.','আপনার ক্লাসের সময়সূচি, নোট ও রিমাইন্ডার।')}</p></div>
+            <p>${tutor?t('Manage students, class times and materials.','শিক্ষার্থী, ক্লাসের সময় ও ডকুমেন্ট পরিচালনা করুন।'):t('Your class schedule, notes and reminders.','আপনার ক্লাসের সময়সূচি, নোট ও রিমাইন্ডার।')}</p></div>
         </div>
-        <div class="switch">${[['student','graduation-cap'],['tutor','contact-round']].map(([r,i])=>btn('role',icon(i,21)+roleText(r==='tutor'),'',`aria-pressed="${r===role}" data-role="${r}"`)).join('')}</div>
+        <div class="switch">${[['student','user-round'],['tutor','contact-round']].map(([r,i])=>btn('role',icon(i,19)+roleText(r==='tutor'),'',`aria-pressed="${r===role}" data-role="${r}"`)).join('')}</div>
         <form id="login" novalidate>
           <label>${tutor?(demo?t('Tutor ID','শিক্ষক আইডি'):t('Tutor email','শিক্ষকের ইমেইল')):studentID()}
             <span class="field">${icon('user-round')}<input name="id" required autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="${tutor&&!demo?t('Enter email','ইমেইল লিখুন'):t('Enter your ID','আইডি লিখুন')}" value="${demo?demo[role]:''}"></span>
@@ -50,15 +51,16 @@ export function loginPage(role,demo) {
         </form>
         ${demo?`<div class="sample">${badge()}<span><b>${demo[role]}</b> · <b>${demo.password}</b></span></div>`:
           `<p class="hint">${tutor?t('Use your registered email and password.','নিবন্ধিত ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।'):t('Ask your tutor for your ID and password.','আইডি বা পাসওয়ার্ডের জন্য শিক্ষকের সঙ্গে যোগাযোগ করুন।')}</p>`}
-        ${download()}
+        ${utilities()}
       </section>
     </main>`
 }
 export function header(user,view,unread) {
   const staff=user.role==='tutor'
   const pages=[['schedule','calendar-days',t('Schedule','সময়সূচি')],['bookings','calendar-check',staff?t('Classes','ক্লাস'):mine()]]
-  pages.push(['documents','notebook',t('Documents','নথি')])
+  pages.push(['documents','notebook',t('Documents','ডকুমেন্ট')])
   if(staff) pages.push(['students','users-round',t('Students','শিক্ষার্থী')],['archive','archive',t('Archive','আর্কাইভ')])
+  else pages.push(['status','graduation-cap',t('Status','স্ট্যাটাস')])
   const alerts=t('Notifications','বিজ্ঞপ্তি')+(unread?t(' · Unread',' · অপঠিত'):'')
   return `<header><div class="wrap">${logo()}
     <nav>${pages.map(([v,i,text])=>btn('page',icon(i)+text,'',`data-view="${v}" ${view===v?'aria-current="page"':''}`)).join('')}</nav>
@@ -68,7 +70,7 @@ export function header(user,view,unread) {
     </div>${initiative}</div></header>`
 }
 export const profileView=user=>`<div class="identity">${icon(user.role==='tutor'?'contact-round':'graduation-cap',32)}<h3>${escape(user.name)}</h3><p>${roleText(user.role==='tutor')} · ${escape(user.id)}</p></div>
-  ${download()}${btn('logout',icon('log-out')+t('Sign out','লগআউট করুন'),'wide danger-outline')}`
+  ${utilities()}${btn('logout',icon('log-out')+t('Sign out','লগআউট করুন'),'wide danger-outline')}`
 export const demoView=(demo,user)=>`<p>${t('Sample data stays in this browser. Never enter personal data or real passwords.','তথ্য শুধু এই ব্রাউজারে থাকে। এখানে আসল পাসওয়ার্ড বা ব্যক্তিগত তথ্য ব্যবহার করবেন না।')}</p>
   ${user?.role==='student'?'':`<div class="summary"><p>${roleText(true)}</p><b>${demo.tutor}</b><p>${roleText(false)}</p><b>arif, mim, nabil, tisha</b>
   <p>${t('Demo password','ডেমোর পাসওয়ার্ড')}</p><b>${demo.password}</b></div>
@@ -86,19 +88,27 @@ function hero(user,slots,day,alerts,demo) {
   const next=alerts.find(e=>e.kind==='booked'&&e.start>Date.now())
   const soon=slots.find(s=>s.start>Date.now()&&!s.count)
   const agenda=weekOf(day)===weekOf(Date.now())?dayOf(Date.now()):day
+  const date=tutor?agenda:next?.start??day
   const today=slots.filter(s=>dayOf(s.start)===agenda)
   const occupied=today.filter(s=>s.count).length
   const free=today.filter(s=>!s.count && s.start>Date.now()).length
   const title=tutor?(agenda===dayOf(Date.now())?t('Today’s agenda','আজকের সময়সূচি'):when(day)):next?t('Next class','পরবর্তী ক্লাস'):t('Class schedule','ক্লাসের সময়সূচি')
-  const line=tutor?(agenda===dayOf(Date.now())?dateText(agenda)+' · ':'')+count(occupied,'class','classes','টি ক্লাস')+' · '+count(free,'open slot','open slots','টি খালি স্লট'):
-    next?when(next.start)+' · '+timeText(next.start):t('Select an available time below.','খালি স্লট থেকে আপনার সময় বেছে নিন।')
+  const segments=tutor?[count(occupied,'class','classes','টি ক্লাস'),count(free,'open slot','open slots','টি খালি স্লট')]:
+    next?[timeText(next.start),countdown(next.start)]:[]
+  const line=segments.length?segments.map(part=>`<span class="summary-part">${part}</span>`).join(' · '):
+    t('Select an available time below.','খালি স্লট থেকে আপনার সময় বেছে নিন।')
   return `<section class="hero">
     <div><div class="hero-kicker">${demo?badge():''}${icon('clock',15)} ${dhaka()}</div>
-    <h1>${title}</h1><p>${line}${next&&!tutor?' · '+countdown(next.start):''}</p>
+    <h1>${title}</h1><p>${line}</p>
     <div class="hero-actions">${tutor?btn('new',icon('plus',19)+t('Add time','নতুন স্লট'),'primary'):
       (next?btn('jump',icon('calendar-check')+t('View class','সময় দেখুন'),'soft',`data-day="${dayOf(next.start)}"`):'')+
-      (soon?btn('available',t('Next available','পরের খালি সময়'),'primary',`data-id="${soon.id}"`):'')}</div></div>
-    ${illustration}
+      (soon?btn('available',t('Next available','পরের খালি সময়'),'primary',`data-id="${soon.id}"`):'')+
+      btn('whatsapp',icon('message-circle-text',19)+t('Contact on WhatsApp','হোয়াটসঅ্যাপে যোগাযোগ'),'whatsapp')}</div></div>
+    <time class="agenda-date" datetime="${dateInput(date)}">
+      <span>${dateText(date,{month:'short'})}</span>
+      <b>${dateText(date,{day:'numeric'})}</b>
+      <small>${weekday(date)}</small>
+    </time>
   </section>`
 }
 function weekNavigation(week,archive=false) {
@@ -166,9 +176,13 @@ export function dashboard({user,view,day,week,data,demo,loading,failure}) {
   const daySlots=slots.filter(s=>dayOf(s.start)===day)
   let content
   if(failure) content=`<section class="panel">${empty(t('Could not load your schedule','তথ্য লোড করা যায়নি'),escape(failure))}${btn('retry',t('Try again','আবার চেষ্টা করুন'),'wide')}</section>`
+  else if(view==='status'&&!staff) content=`<section class="panel directory lecture-status">
+    <h2>${t('Status','স্ট্যাটাস')}</h2><p>${t('Updated by your tutor','আপনার শিক্ষক তথ্যগুলো হালনাগাদ করেন')}</p>
+    ${loading?loadingText():`<dl>${metrics().map(([key,name])=>`<div><dt>${name}</dt><dd data-value="${key}">${data.status?.[key]==null?t('Not set','অনির্ধারিত'):digits(data.status[key])}</dd></div>`).join('')}</dl>`}
+  </section>`
   else if(view==='documents') content=`<section class="panel directory">
-    <div class="row"><h2>${t('Documents','নথি')}</h2>${staff?btn('upload',icon('plus')+t('Upload','আপলোড'),'primary'):''}</div>
-    <label class="field">${icon('search')}<input id="fileFilter" placeholder="${t('Search by title or filename','শিরোনাম বা ফাইলের নাম খুঁজুন')}" aria-label="${t('Search documents','নথি খুঁজুন')}"></label>
+    <div class="row"><h2>${t('Documents','ডকুমেন্ট')}</h2>${staff?btn('upload',icon('plus')+t('Upload','আপলোড'),'primary'):''}</div>
+    <label class="field">${icon('search')}<input id="fileFilter" placeholder="${t('Search by title or filename','শিরোনাম বা ফাইলের নাম খুঁজুন')}" aria-label="${t('Search documents','ডকুমেন্ট খুঁজুন')}"></label>
     <div id="fileList">${fileList(data.documents,staff)}</div></section>`
   else if(view==='students'&&staff) content=`<section class="panel directory">
     <div class="row"><h2>${t('Students','শিক্ষার্থী')} (${digits(students.length)})</h2>${btn('add',icon('user-round-plus')+t('Add student','শিক্ষার্থী যোগ করুন'),'primary')}</div>
@@ -201,7 +215,7 @@ export function dashboard({user,view,day,week,data,demo,loading,failure}) {
 }
 function countdown(ms) {
   const m=Math.max(1,Math.ceil((ms-Date.now())/60000))
-  const time=(m>=60?digits(Math.floor(m/60))+t('h ',' ঘণ্টা '):'')+digits(m%60)+t(' min',' মিনিট')
+  const time=[m>=60?digits(Math.floor(m/60))+t('h',' ঘণ্টা'):'',m%60?digits(m%60)+t(' min',' মিনিট'):''].filter(Boolean).join(' ')
   return t('in '+time,time+' পরে')
 }
 export const sizeText=n=>n>=1048576?digits((n/1048576).toFixed(1))+' MiB':digits(Math.ceil(n/1024))+' KiB'
@@ -210,7 +224,7 @@ export function fileList(files=[],staff,query='') {
     const attr=`data-file="${escape(f.id)}"`
     return `<div class="row person material"><div><h3>${escape(f.title||f.name)}</h3><p>${f.title?escape(f.name)+' · ':''}${sizeText(f.size)} · ${dateText(f.createdAt)}${staff?' · '+(f.everyone?all():t('Selected students','নির্বাচিত শিক্ষার্থী')):''}</p></div>
       <div class="flex">${smallBtn('downloadFile','download',t('Download','ডাউনলোড'),attr)}${staff?smallBtn('deleteFile','trash',t('Remove','মুছুন'),attr):''}</div></div>`
-  }).join('')||empty(query?t('No matches','কিছু পাওয়া যায়নি'):t('No documents yet','এখনও কোনো নথি নেই'))
+  }).join('')||empty(query?t('No matches','কিছু পাওয়া যায়নি'):t('No documents yet','এখনও কোনো ডকুমেন্ট নেই'))
 }
 export function uploadForm(students) {
   return `<form id="upload" novalidate>
@@ -219,14 +233,22 @@ export function uploadForm(students) {
     <label>${t('Title (optional)','শিরোনাম (ঐচ্ছিক)')}<input name="title" maxlength="100"></label>
     <label>${t('Share with','যারা দেখবে')}<select name="audience"><option value="selected">${t('Selected students','নির্বাচিত শিক্ষার্থী')}</option><option value="everyone">${all()}</option></select></label>
     <fieldset><legend id="selectedCount"></legend><div class="choices">${students.map(s=>`<label><input type="checkbox" name="assigned" value="${escape(s.uid)}">${escape(s.name)} <small>${escape(s.id)}</small></label>`).join('')||t('Add a student first.','আগে শিক্ষার্থী যোগ করুন।')}</div></fieldset>
-    ${err}<button class="primary wide">${t('Share document','নথি শেয়ার করুন')}</button></form>`
+    ${err}<button class="primary wide">${t('Share document','ডকুমেন্ট শেয়ার করুন')}</button></form>`
 }
 export const deleteFileView=file=>`<p>${escape(file.name)}</p>${submit('deleteFile',t('Remove for everyone','সবার জন্য মুছুন'),'danger')}`
+const metrics=()=>[['total',t('Total Lectures','মোট লেকচার')],['completed',t('Completed','সম্পন্ন')],['remaining',t('Remaining','বাকি')]]
+const statusFields=(status={})=>`<p class="hint">${t('Set each value separately or leave it blank. Class times never change these values.','প্রতিটি মান আলাদাভাবে দিন অথবা খালি রাখুন। সময়সূচি বদলালেও এগুলো বদলাবে না।')}</p>
+  <div class="metrics">${metrics().map(([key,label])=>`<label>${label}<input inputmode="numeric" name="${key}" placeholder="—" value="${escape(status[key]??'')}"></label>`).join('')}</div>`
+export function statusForm(student) {
+  return `<form id="statusForm" data-uid="${escape(student.uid)}"><h3>${escape(student.name)}</h3><small>${escape(student.id)}</small>
+    ${statusFields(student.status)}${err}<button class="wide primary">${t('Save status','স্ট্যাটাস সংরক্ষণ করুন')}</button></form>`
+}
 export function people(students,query) {
   const list=students.filter(s=>(s.name+' '+s.id).toLowerCase().includes(query.trim().toLowerCase()))
   return list.map(s=>`<div class="row person"><div class="flex"><span class="avatar">${escape(s.name[0])}</span>
     <div><h3>${escape(s.name)}</h3><p>${t('ID','আইডি')} · ${escape(s.id)}</p></div></div>
-    ${btn('new',icon('calendar-plus')+t('Add time','স্লট দিন'),'soft',`data-uid="${escape(s.uid)}"`)}</div>`).join('')||
+    <div class="person-actions">${btn('statusForm',t('Status','স্ট্যাটাস'),'',`data-uid="${escape(s.uid)}"`)}
+    ${btn('new',icon('calendar-plus')+t('Add time','স্লট দিন'),'soft',`data-uid="${escape(s.uid)}"`)}</div></div>`).join('')||
     empty(query?t('No matches','কাউকে পাওয়া যায়নি'):t('No students yet','এখনও শিক্ষার্থী নেই'),query?t('Check the name or ID.','নাম বা আইডি যাচাই করুন।'):t('Add your first student.','প্রথমে একজন শিক্ষার্থী যোগ করুন।'))
 }
 const submit=(action,text,cls='primary')=>`<form id="${action}">${err}<button class="wide ${cls}">${text}</button></form>`
@@ -237,6 +259,7 @@ export function studentForm() {
     <label>${studentID()}<input name="id" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="24" placeholder="${t('For example, raisa01','যেমন, raisa01')}" required>
       <small>${t('3–24 English letters, numbers, hyphens or underscores','৩–২৪টি ইংরেজি অক্ষর, সংখ্যা, হাইফেন বা আন্ডারস্কোর')}</small></label>
     ${passwordInput('',true)}
+    ${statusFields()}
     <p class="hint">${t('Share the ID and password privately. You can’t view the password later.','আইডি ও পাসওয়ার্ড শিক্ষার্থীকে ব্যক্তিগতভাবে দিন। পরে পাসওয়ার্ড দেখা যাবে না।')}</p>
     ${err}<button class="primary wide">${icon('user-round-plus')}${t('Create account','অ্যাকাউন্ট তৈরি করুন')}</button>
   </form>`
@@ -292,6 +315,8 @@ export function slotView(slot,staff,bookings,students,action) {
       `<div class="row actions">${btn('edit',icon('pencil')+t('Edit','সম্পাদনা'),'soft',attrs)}
       ${btn('remove',icon('trash')+t('Delete','মুছুন'),'danger-outline',attrs)}</div>`}`
 }
+export const chatView=()=>`<p>${t('Open your tutor’s chat in WhatsApp. No message will be sent automatically.','হোয়াটসঅ্যাপে শিক্ষকের চ্যাট খুলুন। কোনো বার্তা নিজে থেকে পাঠানো হবে না।')}</p>
+  ${btn('openChat',icon('message-circle-text')+t('Open WhatsApp','হোয়াটসঅ্যাপ খুলুন'),'primary wide')}`
 export function criticalView(day) {
   return `<p class="request-help">${t('Request a different time in Bangladesh. Your tutor must confirm it separately.','বাংলাদেশ সময় অনুযায়ী আলাদা সময়ের আবেদন করুন। শিক্ষক সম্মতি দিলে তবেই সময় নিশ্চিত হবে।')}</p>
     <form id="critical" novalidate>${dateFields(day)}
@@ -308,7 +333,7 @@ export function alertView({alerts,seenAt,students},staff) {
   const unread=rows.filter(a=>a.changedAt>seenAt).length
   return `<div class="row"><small>${digits(unread)} ${t('unread','অপঠিত')}</small>${unread?btn('read',t('Mark all as read','সব পড়া হয়েছে'),'text'):''}</div>`+
     rows.map(a=>{
-      if(a.kind==='document')return `<div class="notice ${a.changedAt>seenAt?'fresh':''}">${icon('notebook')}<div><b>${t('New document','নতুন নথি')}</b><p>${escape(a.name)}</p>${btn('page',t('Open documents','নথি দেখুন'),'text','data-view="documents"')}</div></div>`
+      if(a.kind==='document')return `<div class="notice ${a.changedAt>seenAt?'fresh':''}">${icon('notebook')}<div><b>${t('New document','নতুন ডকুমেন্ট')}</b><p>${escape(a.name)}</p>${btn('page',t('Open documents','ডকুমেন্ট দেখুন'),'text','data-view="documents"')}</div></div>`
       const cancelled=a.kind==='cancelled'
       const label=a.kind==='reminder'?t('Class starts ','ক্লাস শুরু ')+countdown(a.start):cancelled?t('Class cancelled','ক্লাস বাতিল হয়েছে'):a.start>Date.now()?t('Upcoming class','সামনের ক্লাস'):t('Past class','আগের ক্লাস')
       return `<div class="notice ${a.changedAt>seenAt?'fresh':''}">${icon(cancelled?'x':'calendar-check',21)}<div>
@@ -323,7 +348,9 @@ export const installView=()=>`<div class="identity"><img src="/mark.svg" width="
   <li>${t('Tap Install or Create shortcut, then confirm.','ইনস্টল অথবা শর্টকাট তৈরি করুন চাপুন ও নিশ্চিত করুন।')}</li></ol>
   <p class="hint">${t('Use the secure HTTPS site on your phone. This computer’s local preview works only on this computer. A connection is required to view or choose class times.','ফোনে নিরাপদ HTTPS সাইটটি ব্যবহার করুন। এই কম্পিউটারের লোকাল ডেমো শুধু এখানেই চলে। ক্লাস দেখতে বা সময় বাছতে ইন্টারনেট প্রয়োজন।')}</p>`
 export const titles=()=>({
-  upload:t('Share document','নথি শেয়ার করুন'),deleteFile:t('Remove document?','নথি মুছবেন?'),
+  chat:t('Contact on WhatsApp','হোয়াটসঅ্যাপে যোগাযোগ'),
+  statusForm:t('Edit status','স্ট্যাটাস পরিবর্তন'),
+  upload:t('Share document','ডকুমেন্ট শেয়ার করুন'),deleteFile:t('Remove document?','ডকুমেন্ট মুছবেন?'),
   critical:critical(),alerts:t('Notifications','বিজ্ঞপ্তি'),install:t('Download for Android','অ্যান্ড্রয়েডের জন্য ডাউনলোড করুন'),
   book:t('Choose a time','সময় বাছুন'),details:t('Class details','ক্লাসের বিস্তারিত'),cancel:t('Cancel class?','ক্লাস বাতিল করবেন?'),remove:t('Delete slot?','স্লট মুছবেন?'),
   demo:t('Local demo','লোকাল ডেমো'),reset:t('Reset demo?','ডেমো রিসেট করবেন?'),profile:t('My account','আমার অ্যাকাউন্ট'),

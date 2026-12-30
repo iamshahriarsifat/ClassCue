@@ -4,7 +4,7 @@ const names = ('arrow-right arrow-left arrow-up-right graduation-cap user-round 
   'lock-keyhole eye eye-off circle-check check circle-question-mark x log-out chevron-down chevron-right chevron-left '+
   'plus trash calendar-days calendar-check calendar-plus calendar-clock clock hourglass book-open '+
   'bell archive download rotate-ccw search info inbox ticket-check pen-line '+
-  'calendar-range globe pencil notebook map-pin sparkles').split(' ')
+  'calendar-range globe pencil notebook map-pin sparkles message-circle-text external-link').split(' ')
 const icons = {}
 for (const name of names) {
   const path = './node_modules/lucide/dist/esm/icons/'+name+'.mjs'

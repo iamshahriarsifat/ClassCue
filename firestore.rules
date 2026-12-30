@@ -2,7 +2,7 @@ rules_version = '2';
 // ClassCue · single tutor · default Firestore Standard database.
 // settings/tutor     {uid: string, name: string}, provisioned only by the project owner.
 // settings/calendar  {revision: int}, a version for serializing tutor-side scheduling.
-// students/{uid}     {id: string, name: string, createdAt: timestamp}. No credentials.
+// students/{uid}     {id, name, createdAt, status}. Three independent tutor-entered values.
 // sessions/{uid}     {authTime: int, key: string, enabled: bool, role: string}.
 // slots/{startMs}    {start: timestamp, end: timestamp, everyone: bool, edition: UUID, count: 0|1}.
 // grants/{startMs_uid} {slotId: string, uid: string, start: timestamp, edition: UUID}.
@@ -85,14 +85,21 @@ service cloud.firestore {
       allow update: if tutor() && validVersion(request.resource.data)
         && request.resource.data.revision == resource.data.revision + 1;
     }
+    function validNumber(n) { return n == null || (n is int && n >= 0 && n <= 9007199254740991); }
+    function validStatus(s) {
+      return s is map && fields(s,['total','completed','remaining'])
+        && validNumber(s.total) && validNumber(s.completed) && validNumber(s.remaining);
+    }
     function validStudent(d) {
-      return fields(d,['name','id','createdAt']) && d.name is string
+      return fields(d,['name','id','createdAt','status']) && validStatus(d.status) && d.name is string
         && d.name.size() > 0 && d.name.size() <= 60 && d.id is string
         && d.id.matches('^[a-z0-9][a-z0-9_-]{2,23}$') && d.id != 'tutor' && d.createdAt == request.time;
     }
     match /students/{uid} {
       allow read: if tutor() || (isOwner(uid) && student());
       allow create: if tutor() && validUid(uid) && !isOwner(uid) && validStudent(request.resource.data);
+      allow update: if tutor() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && validStatus(request.resource.data.status);
     }
     function validGrant(g, id) {
       let slot = getAfter(/databases/$(database)/documents/slots/$(g.slotId)).data;

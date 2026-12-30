@@ -8,7 +8,7 @@ import {
   getFirestore, connectFirestoreEmulator, doc, collection, query, where, limit, orderBy, getDocFromServer,
   getDocsFromServer, onSnapshot, runTransaction, setDoc, Timestamp, serverTimestamp, Bytes, writeBatch
 } from 'firebase/firestore'
-import { DAY, WEEK, dayOf, weekOf, check, normalize, checkBooking, checkAvailability, cleanComment, FormError } from '../web/core.js'
+import { DAY, WEEK, dayOf, weekOf, check, normalize, lectureStatus, checkBooking, checkAvailability, cleanComment, FormError } from '../web/core.js'
 
 const studentEmail = id => normalize(id)+'@students.classcue.invalid'
 const stamp = ms => Timestamp.fromMillis(ms)
@@ -117,10 +117,10 @@ export function firebaseStore(config, localTest=false, suffix='') {
       }
     } finally {await forget()}
   }
-  async function addStudent({id,name,password}) {
+  async function addStudent({id,name,password,status=lectureStatus()}) {
     const {user}=await createUserWithEmailAndPassword(provision,studentEmail(id),password)
     try {
-      await setDoc(ref('students',user.uid),{id,name,createdAt:serverTimestamp()})
+      await setDoc(ref('students',user.uid),{id,name,status,createdAt:serverTimestamp()})
     } catch(e) {
       // Only roll back an account just created here. Never adopt an existing Auth UID.
       try { await deleteUser(user) }
@@ -128,6 +128,9 @@ export function firebaseStore(config, localTest=false, suffix='') {
       throw e
     } finally { await signOut(provision) }
   }
+  const setStatus=(uid,status)=>runTransaction(db,async tx=>{
+    tx.update(ref('students',uid),{status})
+  })
   function watch(user,week,receive,fail,expired) {
     const teacher=user.role==='tutor'
     const bounds=[where('start','>=',stamp(week)),where('start','<',stamp(week+WEEK))]
@@ -142,7 +145,7 @@ export function firebaseStore(config, localTest=false, suffix='') {
     const results={students:[],alerts:[],seenAt:0}, ready=new Set(), expected=marker, restricted=new Map()
     const sharedFiles=new Map()
     let publicFiles=[]
-    const pending=new Set(['alerts','seenAt','files',...(teacher?[]:['fileGrants'])])
+    const pending=new Set(['alerts','seenAt','files',...(teacher?[]:['fileGrants','status'])])
     function publish() {
       if(!active || pending.size || ready.size!==Object.keys(sources).length) return
       const slots=results.slots.map(s=>({...s,assigned:teacher?results.grants
@@ -151,7 +154,7 @@ export function firebaseStore(config, localTest=false, suffix='') {
         if(entry.slot && !slots.some(s=>s.id===entry.slot.id)) slots.push(entry.slot)
       }
       const documents=publicFiles.concat([...sharedFiles.values()].map(i=>i.file).filter(Boolean)).sort((a,b)=>b.createdAt-a.createdAt)
-      receive({students:results.students,slots,bookings:results.bookings,alerts:results.alerts,seenAt:results.seenAt,documents})
+      receive({status:results.status||{},students:results.students,slots,bookings:results.bookings,alerts:results.alerts,seenAt:results.seenAt,documents})
     }
     // One document listener per restricted time in this week. The browser
     // never receives another student's grant, even for the same time.
@@ -225,6 +228,12 @@ export function firebaseStore(config, localTest=false, suffix='') {
       publish()
     },onError))
     if(!teacher) {
+      subscriptions.push(onSnapshot(ref('students',user.uid),{includeMetadataChanges:true},snap=>{
+        if(!active||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return
+        results.status=snap.data()?.status||{}
+        pending.delete('status')
+        publish()
+      },onError))
       const access=query(collection(db,'fileGrants'),where('uid','==',user.uid),orderBy('createdAt','desc'),limit(100))
       subscriptions.push(onSnapshot(access,{includeMetadataChanges:true},snap=>{
         if(!active||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return
@@ -350,5 +359,5 @@ export function firebaseStore(config, localTest=false, suffix='') {
     batch.delete(file.ref)
     await batch.commit()
   }
-  return {resume,login,logout,addStudent,watch,saveSlots,reserve,markRead,contact,upload,download,removeDocument}
+  return {resume,login,logout,addStudent,setStatus,watch,saveSlots,reserve,markRead,contact,upload,download,removeDocument}
 }

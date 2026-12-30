@@ -58,7 +58,7 @@ function profile(data,uid) {
   const account = data.students.find(s=>s.uid===uid)
   if(!account) return null
   const {id,name,role} = account
-  return {uid,id,name,role}
+  return {uid,id,name,role,status:account.status||{}}
 }
 // Demo accounts stay in this browser. Never enter a real password here.
 async function digest(password,salt) {
@@ -105,6 +105,7 @@ export function watch(user, week, receive, fail, expired) {
         .concat(data.alerts||[]).filter(a=>personal(a)&&a.start>=floor)
         .sort((a,b)=>a.start-b.start).slice(0,80)
       receive({
+        status:staff?{}:profile(data,user.uid).status,
         documents:(data.documents||[]).filter(f=>staff||f.everyone||f.assigned.includes(user.uid))
           .map(({assigned,...meta})=>meta).sort((a,b)=>b.createdAt-a.createdAt),
         alerts,seenAt:data.receipts?.[user.uid]||0,
@@ -124,13 +125,21 @@ export function watch(user, week, receive, fail, expired) {
 function requireTutor() {
   check(sessionStorage.getItem(userKey)===tutor.uid, 'শুধু শিক্ষক এই কাজটি করতে পারেন।')
 }
-export async function addStudent({id,name,password}) {
+export async function addStudent({id,name,password,status}) {
   requireTutor()
   const uid = crypto.randomUUID()
   const hash = await digest(password,uid)
   await mutate(data=>{
     check(!data.students.some(s=>s.id===id),'এই আইডি ব্যবহৃত হয়েছে। অন্য আইডি বেছে নিন।')
-    data.students.push({uid,id,name,role:'student',hash})
+    data.students.push({uid,id,name,role:'student',hash,status})
+  })
+}
+export async function setStatus(uid,status) {
+  requireTutor()
+  await mutate(data=>{
+    const student=data.students.find(s=>s.uid===uid)
+    check(student,'অ্যাকাউন্টটি নিবন্ধিত নয়।')
+    student.status=status
   })
 }
 export async function saveSlots(slots,originalId) {

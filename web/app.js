@@ -1,4 +1,4 @@
-import {dayOf,weekOf,DAY,WEEK,studentInfo,schedule,FormError,check,dateText,timeRange} from './core.js'
+import {dayOf,weekOf,DAY,WEEK,studentInfo,lectureStatus,schedule,FormError,check,dateText,timeRange} from './core.js'
 import {language,t,digits,translate,setLanguage} from './language.js'
 import {application,parseRequest,requestURL,destination,downloadCalendar} from './extras.js'
 import {install} from './install.js'
@@ -16,6 +16,45 @@ const initial=()=>({
 })
 let store,state=initial(),stop,toastTimer,submitting=false,dialog=null,dayTimer
 let lastDay=dayOf(Date.now()),generation=0
+let refreshPending,contactPending=false
+// Keep all login state in the originating tab. Only the bare site URL is shared.
+function openPortal() {
+  window.open(new URL('/',location.origin).href,'_blank','popup,noopener,noreferrer')
+}
+function brandClick(event) {
+  const secondClick=refreshPending!==undefined
+  clearTimeout(refreshPending)
+  refreshPending=undefined
+  // Let the browser handle modifier-clicks, context menus and middle clicks as a link.
+  if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0)return
+  event.preventDefault()
+  if(submitting||event.detail>2)return
+  if(event.detail===0) return location.reload() // Enter
+  if(secondClick||event.detail===2)return openPortal()
+  refreshPending=setTimeout(()=>{
+    refreshPending=undefined
+    if(!submitting)location.reload()
+  },500)
+}
+async function contactTutor(button) {
+  if(!activeStudent()||contactPending)return
+  const version=generation
+  contactPending=true
+  button.setAttribute('aria-busy','true')
+  try {
+    // Look up the authenticated setting only on demand. Never attach a message.
+    const phone=destination(await store.contact())
+    if(version!==generation||!activeStudent()||state.view!=='schedule'||modal.open)return
+    if(!phone) return inform(t('Your tutor hasn’t set up WhatsApp yet.','শিক্ষক এখনও হোয়াটসঅ্যাপ সেট করেননি।'))
+    if(navigator.userActivation?.isActive===false) {
+      open('chat')
+      dialog.phone=phone
+    } else window.open('https://wa.me/'+phone,'_blank','noopener,noreferrer')
+  } finally {
+    contactPending=false
+    button.removeAttribute('aria-busy')
+  }
+}
 const errorMessages = {
   'resource-exhausted':'আজকের বিনামূল্যের ব্যবহারের সীমা শেষ হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন বা শিক্ষককে জানান।',
   'auth/quota-exceeded':'লগইনের সীমা শেষ হয়েছে। পরে আবার চেষ্টা করুন।',
@@ -98,6 +137,8 @@ function close() {
 }
 function dismiss() {
   generation++
+  clearTimeout(refreshPending)
+  refreshPending=undefined
   stop?.()
   stop=null
   close()
@@ -224,8 +265,10 @@ function paintDialog(preserve=false) {
     case 'demo':content=ui.demoView(store.demo,state.user);break
     case 'install':content=ui.installView();break
     case 'critical':content=ui.criticalView(state.day);break
+    case 'chat':content=ui.chatView();break
     case 'reset':content=ui.confirmReset();break
     case 'add':content=ui.studentForm();break
+    case 'statusForm':content=ui.statusForm(students.find(s=>s.uid===uid));break
     case 'new':case 'edit':content=ui.slotForm(students,state.day,slot,uid,slots);break
     default:content=ui.slotView(slot,staff,bookings,students,action)
   }
@@ -273,12 +316,23 @@ document.addEventListener('input',e=>{
 })
 modal.addEventListener('cancel',e=>{e.preventDefault();if(!submitting)close()})
 document.addEventListener('click',async event=>{
+  if(event.target.closest('a.logo'))return brandClick(event)
+  clearTimeout(refreshPending)
+  refreshPending=undefined
   const b=event.target.closest('button[data-act]')
   if(submitting||!b||b.disabled) return
   const {act,id,uid,view,role,day}=b.dataset
   try {
     switch(act) {
-      case 'reload':window.location.reload();break
+      case 'newWindow':openPortal();break
+      case 'whatsapp':await contactTutor(b);break
+      case 'openChat': {
+        if(activeStudent()&&dialog?.action==='chat'&&destination(dialog.phone)){
+          window.open('https://wa.me/'+dialog.phone,'_blank','noopener,noreferrer')
+          close()
+        }
+        break
+      }
       case 'theme':switchTheme();break
       case 'language':
         setLanguage(language==='bn'?'en':'bn')
@@ -303,7 +357,7 @@ document.addEventListener('click',async event=>{
         finally {signedIn(null)}
         break
       case 'page':
-        if(activeStudent()&&!['schedule','bookings','documents'].includes(view))break
+        if(activeStudent()&&!['schedule','bookings','documents','status'].includes(view))break
         if(modal.open)close()
         state.view=view
         if(view==='archive') moveTo(weekOf(Date.now())-WEEK)
@@ -387,7 +441,7 @@ document.addEventListener('click',async event=>{
         break
       }
       case 'critical':if(activeStudent())open(act);break
-      case 'add':case 'edit':case 'new':case 'remove':
+      case 'statusForm':case 'add':case 'edit':case 'new':case 'remove':
         if(state.user?.role==='tutor')open(act,id,uid)
         break
       case 'demo':case 'reset':case 'profile':case 'alerts':
@@ -437,14 +491,20 @@ document.addEventListener('submit',async event=>{
         await store.upload(file)
         if(version!==generation)break
         close()
-        inform(t('Document shared.','নথি শেয়ার হয়েছে।'))
+        inform(t('Document shared.','ডকুমেন্ট শেয়ার হয়েছে।'))
         break
       }
       case 'deleteFile':
         await store.removeDocument(dialog.file.id)
         if(version!==generation)break
         close()
-        inform(t('Document removed.','নথি মুছে ফেলা হয়েছে।'))
+        inform(t('Document removed.','ডকুমেন্ট মুছে ফেলা হয়েছে।'))
+        break
+      case 'statusForm':
+        await store.setStatus(form.dataset.uid,lectureStatus(values))
+        if(version!==generation)break
+        close()
+        inform(t('Status updated.','স্ট্যাটাস হালনাগাদ হয়েছে।'))
         break
       case 'addStudent': {
         const student=studentInfo(values)

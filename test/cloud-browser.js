@@ -26,6 +26,10 @@ export async function cloudBrowser(t,email,password,shared) {
   await a.locator('.days').waitFor()
   await a.locator('.schedule .empty h3').filter({hasText:/Loading/}).waitFor({state:'hidden'})
   assert.equal(await bell(a).count(),0)
+  await tab(a,'status')
+  await a.locator('.lecture-status dd').first().waitFor()
+  assert.deepEqual(await a.locator('dd').allTextContents(),['37','4','89'])
+  await tab(a,'schedule')
   if(weekOf(shared.start)>weekOf(Date.now())) {
     for(const p of [a,b,tutor])await click(p,'next')
   }

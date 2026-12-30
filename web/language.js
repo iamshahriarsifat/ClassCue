@@ -11,6 +11,7 @@ export const count=(n,one,many,bengali)=>digits(n)+t(' '+(n===1?one:many),bengal
 
 // Domain errors stay stable across adapters and can be re-rendered in a different language.
 const messages={
+  'শূন্য বা ধনাত্মক পূর্ণসংখ্যা লিখুন অথবা খালি রাখুন।':'Enter a non-negative whole number or leave the field blank.',
   'ফাইলটি খালি অথবা ৫ মিবির বেশি।':'Choose a non-empty file up to 5 MiB.',
   'সঠিক পিডিএফ, ডকএক্স, পিএনজি বা জেপিজি ফাইল বেছে নিন।':'Choose a valid PDF, DOCX, PNG or JPEG file.',
   'ফাইলটি আর পাওয়া যাচ্ছে না।':'This document is no longer available.',

@@ -55,6 +55,24 @@ test('ClassCue • isolated Auth + Firestore emulators', {timeout:110000}, async
   }
   watch('a',a,first);watch('b',b,second);watch('t',teacher,teacherUser)
   const visible=(name,slot)=>views[name]?.slots.find(s=>s.id===slot.id)
+  const manual={total:37,completed:4,remaining:89}
+  await t.test('lecture status is private, tutor-only, independent and nullable',async()=>{
+    await teacher.setStatus(first.uid,manual)
+    await until(()=>views.a?.status?.remaining===89&&views.b?.status,'status visible')
+    assert.deepEqual(views.a.status,manual)
+    assert.deepEqual(views.b.status,{total:null,completed:null,remaining:null})
+    await assertFails(a.setStatus(first.uid,{...manual,total:1}))
+    await assertFails(b.setStatus(first.uid,manual))
+    await assertFails(read(dbB,'students/'+first.uid))
+    await assertFails(teacher.setStatus(first.uid,{...manual,completed:-1}))
+    await assertFails(teacher.setStatus(first.uid,{...manual,remaining:2.5}))
+    await assertFails(teacher.setStatus(first.uid,{...manual,extra:true}))
+    await assertFails(updateDoc(doc(dbT,'students/'+first.uid),{id:'newid',status:manual}))
+    await teacher.setStatus(second.uid,{total:0,completed:null,remaining:15})
+    await until(()=>views.b.status.remaining===15,'partially set student')
+    assert.equal(views.b.status.completed,null)
+    assert.equal(views.b.status.total,0)
+  })
   await t.test('server validates membership, login role, and denies public or unsolicited accounts',async()=>{
     await assertFails(list(pub,'slots'))
     await assertFails(read(pub,'settings/tutor'))
@@ -168,6 +186,7 @@ test('ClassCue • isolated Auth + Firestore emulators', {timeout:110000}, async
     await loser.reserve(shared.id,false)
     assert.equal((await read(dbT,book)).data().comment,'')
     await loser.reserve(shared.id,true)
+    assert.deepEqual((await read(dbA,'students/'+first.uid)).data().status,manual)
   })
   await t.test('documents enforce size, role, individual access, integrity, deletion and shared access',async()=>{
     const bytes=new Uint8Array(786432+123).fill(7)

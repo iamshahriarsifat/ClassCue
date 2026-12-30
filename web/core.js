@@ -26,14 +26,23 @@ export class FormError extends Error {}
 export function check(ok, error) {
   if (!ok) throw new FormError(error)
 }
-export function studentInfo({name, id, password}) {
+export function lectureStatus(values={}) {
+  const status={}
+  for(const key of ['total','completed','remaining']) {
+    const value=String(values[key]??'').trim().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d))
+    check(!value||(/^\d+$/.test(value)&&Number.isSafeInteger(Number(value))),'শূন্য বা ধনাত্মক পূর্ণসংখ্যা লিখুন অথবা খালি রাখুন।')
+    status[key]=value===''?null:Number(value)
+  }
+  return status
+}
+export function studentInfo({name, id, password,...values}) {
   name = name.trim()
   id = normalize(id)
   check(name && name.length <= 60, 'শিক্ষার্থীর নাম লিখুন (সর্বোচ্চ ৬০ অক্ষর)।')
   check(/^[a-z0-9][a-z0-9_-]{2,23}$/.test(id) && id !== 'tutor',
     'আইডিতে ৩–২৪টি ইংরেজি অক্ষর, সংখ্যা, হাইফেন বা আন্ডারস্কোর ব্যবহার করুন। প্রথমে অক্ষর বা সংখ্যা দিন।')
   check(password.length >= 8 && password.length <= 128 && password.trim(), 'পাসওয়ার্ড ৮–১২৮ অক্ষরের হতে হবে।')
-  return {name, id, password}
+  return {name, id, password,status:lectureStatus(values)}
 }
 export function schedule({date, from, to, assigned=[], everyone=true, weeks=1}, now = Date.now()) {
   const start = Date.parse(date+'T'+from+':00+06:00')

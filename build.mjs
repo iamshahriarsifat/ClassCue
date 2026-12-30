@@ -1,6 +1,6 @@
 import {build} from 'esbuild'
 import {copyFile, mkdir, readFile} from 'node:fs/promises'
-const assets = ['index.html','base.css','style.css','mark.svg','opekkhok.svg','study.svg','bengali.woff2','latin.woff2','LICENSES.txt',
+const assets = ['index.html','base.css','style.css','mark.svg','opekkhok.svg','bengali.woff2','latin.woff2','LICENSES.txt',
   'theme.css','app.webmanifest','icon-192.png','icon-512.png','maskable-512.png','sw.js']
 await mkdir('dist',{recursive:true})
 const result = await build({

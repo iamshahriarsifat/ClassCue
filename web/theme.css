@@ -1,18 +1,122 @@
 html{color-scheme:light}
-.portal-heading{display:flex;align-items:center;gap:14px}
+a.logo{text-decoration:none;border-radius:10px;min-height:42px;line-height:1.4;white-space:nowrap;user-select:none;touch-action:manipulation}
+a.logo:hover{color:var(--purple)}
+.portal-tools{display:flex;justify-content:center;gap:1px 16px;flex-wrap:wrap}
+.portal-tools button.install{font-size:13px;line-height:1.4;margin:0;gap:6px}
+.portal-tools button.install:hover{text-decoration:underline;text-underline-offset:3px}
+.hero-actions .whatsapp{color:#086349;background:#edfdf6;border-color:#acdfce}
+.hero-actions .whatsapp:hover:not(:disabled){color:#065a44;background:#d9f8ed;border-color:#60c4a6}
+.hero-actions .whatsapp[aria-busy=true]{cursor:progress}
+[data-theme=dark] .hero-actions .whatsapp{background:#173a39;color:#9eeed3;border-color:#386863}
+[data-theme=dark] .hero-actions .whatsapp:hover:not(:disabled){background:#22504b;color:#bdffea}
+@media(max-width:650px){
+ .hero .hero-actions .whatsapp{flex:1 0 100%;font-size:14px;min-height:41px;margin-top:3px}
+ .hero-actions .whatsapp svg{display:block}
+}
+@media(max-width:480px){
+ .portal-tools{gap:0 10px}
+ .portal-tools button.install{flex:1 1 0;min-height:46px;line-height:1.38;flex-direction:column;gap:4px;padding-inline:1px}
+ .portal-tools button.install:first-child{flex-grow:1.17}
+}
+.hero{background:linear-gradient(105deg,#f2f1ff 0%,#e9e7ff 64%,#dfdbff);gap:20px}
+.hero:after{background:linear-gradient(to right,#7d73b81a 1px,transparent 1px) center/22px 22px,linear-gradient(#7d73b81a 1px,transparent 1px) center/22px 22px;mask-image:linear-gradient(95deg,transparent 30%,#000)}
+.hero .agenda-date{
+ position:relative;flex:0 0 auto;display:grid;justify-items:center;min-width:132px;
+ margin-right:5%;padding:15px 15px 12px;line-height:1.2;color:var(--ink);background:var(--paper);
+ border-radius:15px;box-shadow:0 1px 0 #8885bb50,0 5px 0 var(--paper),0 6px 0 #8885bb50,0 16px 26px -12px #27215e42
+}
+.agenda-date:before,.agenda-date:after{content:"";position:absolute;top:-6px;width:6px;height:16px;border-radius:5px;background:#8279c1}
+.agenda-date:before{left:22%}
+.agenda-date:after{right:22%}
+.agenda-date span{font-size:14px;font-weight:750;text-transform:uppercase;letter-spacing:.14em;color:var(--purple)}
+html[lang=bn] .agenda-date span{letter-spacing:0;font-size:16px}
+.agenda-date b{font-size:51px;line-height:1.19;letter-spacing:-.045em;font-weight:750}
+.agenda-date small{font-weight:650;margin-top:3px}
+.hero p,.week h2{text-wrap:balance}
+.hero .summary-part{white-space:nowrap}
+@media(max-width:960px){
+ .hero .agenda-date{margin-right:2%;min-width:114px}
+}
+@media(max-width:650px){
+ .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px}
+ .hero>div{display:contents}
+ .hero .agenda-date{grid-area:1/2/4/3;min-width:78px;padding:10px 6px 8px;border-radius:11px;margin:0}
+ .agenda-date b{font-size:32px}
+ .agenda-date span,.agenda-date small{font-size:11px}
+ html[lang=bn] .agenda-date span{font-size:12px}
+ .agenda-date:before,.agenda-date:after{width:4px;height:11px;top:-5px}
+ .hero .hero-kicker,.hero h1,.hero p{grid-column:1;max-width:none}
+ .hero p{margin-bottom:0}
+ .hero .hero-actions{grid-column:1/-1;margin-top:19px}
+ .hero .hero-actions:empty{display:none}
+}
+@media(max-width:360px){
+ .hero .agenda-date{min-width:62px;padding-inline:6px}
+ .agenda-date small{display:none}
+ html[lang=en] header:not(.plain) nav:has([data-view=status]) button{font-size:12px;flex:0 1 auto;padding-inline:3px}
+}
+.person-actions{display:flex;gap:8px}
+.metrics,.lecture-status dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 0}
+.metrics label{min-width:0;font-size:13px}
+.lecture-status dl>div{border-radius:16px;padding:22px;background:var(--faint);border:1px solid var(--line)}
+.lecture-status dl>div:first-child{background:var(--soft)}
+.lecture-status dl>div:nth-child(2){background:#11ad8214}
+.lecture-status p{margin-top:5px;font-size:14px}
+.lecture-status dt{font-size:15px;font-weight:650}
+.lecture-status dd{font-size:26px;font-weight:750;overflow-wrap:anywhere;margin:7px 0 0}
+@media(max-width:630px){
+ .lecture-status dl{grid-template-columns:1fr}
+ .lecture-status dl>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px}
+ .lecture-status dd{margin:0;font-size:20px;text-align:right}
+ #people .person{flex-wrap:wrap}
+ .person-actions{margin-left:auto}
+ .person-actions button{min-height:37px;font-size:14px;padding:7px 10px}
+ .metrics{gap:9px;align-items:end}
+ .metrics label{font-size:12px;overflow-wrap:anywhere}
+}
+/* A single, focused sign-in sheet with stationery details. */
+#app:has(.login){
+ --grid:rgba(67,76,129,.048);
+ --wash:#e7e8ff;
+ position:relative;isolation:isolate;
+}
+#app:has(.login)::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:linear-gradient(to right,var(--grid) 1px,transparent 1px) center / 32px 32px,
+            linear-gradient(var(--grid) 1px,transparent 1px) center / 32px 32px,
+            radial-gradient(ellipse at center,var(--wash),transparent 70%);
+ mask-image:radial-gradient(ellipse at 50% 52%,#000 20%,transparent 74%)
+}
+.plain .preferences{padding-right:18px;border-right:1px solid var(--line)}
+.plain .initiative{gap:11px}
+.login .auth{width:100%;box-shadow:0 24px 54px -25px #25265d30,0 3px 9px #26265d06}
+.portal-heading{display:flex;align-items:center;gap:16px}
 .portal-heading>div{min-width:0}
-.portal-heading .portal-mark{display:grid;place-items:center;position:relative;flex:0 0 50px;height:52px;border-radius:14px;background:var(--soft);color:var(--purple)}
-.portal-mark:after{content:'';position:absolute;bottom:-3px;left:11px;width:8px;height:11px;background:#e4983f;clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%)}
+.portal-heading .portal-mark{display:grid;place-items:center;position:relative;flex:0 0 54px;height:56px;border-radius:12px 15px 15px 12px;background:var(--soft);color:var(--purple);box-shadow:inset 4px 0 #5b4bdc,0 1px 0 #b5adea;padding-left:3px}
+.portal-mark:after{content:'';position:absolute;bottom:-5px;right:10px;width:9px;height:12px;background:#e59838;clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%)}
 .auth .portal-heading p{font-size:14px;line-height:1.52;margin-top:4px}
 .portal-heading h1{line-height:1.18;font-weight:800}
-.auth .switch{margin-top:27px}
+.auth .switch{margin-top:28px}
+.auth .field{border-color:#d5d9e8}
+.auth .field:focus-within{border-color:#7767ea}
+.auth .primary{box-shadow:0 4px 9px -4px #443aaf60}
 .auth .sample{border-radius:0}
+html[lang=bn] .auth .portal-heading h1{line-height:1.35;font-weight:700}
+html[lang=bn] .auth .portal-heading p{font-size:15px}
+@media(min-width:711px){
+ .login{width:min(480px,93%);max-width:480px}
+ .auth .field{min-height:53px}
+ #login label+label{margin-top:19px}
+}
 @media(max-width:510px){
  .portal-heading{gap:11px}
  .portal-heading .portal-mark{flex-basis:43px;height:47px}
  .portal-heading h1,html[lang=bn] .portal-heading h1{font-size:clamp(22px,6.8vw,28px)}
  .auth .portal-heading p{font-size:13px}
+ html[lang=bn] .auth .portal-heading p{font-size:14px}
  .auth .switch{margin-top:21px}
+ .plain .preferences{padding-right:0;border:none}
+ .plain .initiative{gap:5px}
 }
 .preferences{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
 .plain .preferences,.modal-title .preferences{margin-left:auto}
@@ -27,6 +131,10 @@ html{color-scheme:light}
 @media(prefers-color-scheme:dark){html:not([data-theme]) body{background:#101422;color:#f1f2fa}}
 [data-theme=dark] {
  & body,& body:has(.login),& #app:has(.login){background:var(--base)}
+ & #app:has(.login){--grid:#acb4ff0d;--wash:#252744}
+ & .auth .field{border-color:#434d69}
+ & .auth .field:focus-within{border-color:var(--purple)}
+ & .portal-heading .portal-mark{box-shadow:inset 4px 0 #9689ff,0 1px 0 #615692}
  & header,& button,& .field,& input,& textarea,& select{background:var(--paper);color:var(--ink);border-color:var(--line)}
  & .plain,& .logo,& nav button,& .profile-button,& .bell,& .text,& .install{background:transparent}
  & .logo,& .portal-heading h1,& .initiative,& .stat b,& .date-tile small{color:var(--ink)}
@@ -63,12 +171,17 @@ html{color-scheme:light}
  & :focus-visible{outline-color:#cfc8ff}
 }
 @media(min-width:996px){
- header:has([data-view=archive]) .wrap{width:min(1190px,95%)}
- header:has([data-view=archive]) .initiative{flex-shrink:0}
+ header:not(.plain) .wrap{width:min(1190px,95%)}
+ header:not(.plain) .initiative{flex-shrink:0}
 }
 @media(min-width:996px) and (max-width:1240px){
+ header:not(.plain) .account-name,header:not(.plain) .profile-button>svg{display:none}
  header:not(.plain) .initiative{padding-left:8px}
  header:not(.plain) .preferences svg:not(.theme-toggle svg),header:has([data-view=archive]) nav svg{display:none}
+}
+@media(min-width:996px) and (max-width:1100px){
+ header:not(.plain) nav svg{display:none}
+ header:not(.plain) nav{gap:7px}
 }
 @media(max-width:650px){
  header:not(.plain) .preferences{gap:3px}
