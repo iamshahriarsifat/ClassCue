@@ -1,4 +1,4 @@
-import {check,dayOf,dateInput,dateText,timeRange,cleanComment} from './core.js'
+import {check,dayOf,dateInput,dateText,timeRange,cleanComment,REMINDER_MINUTES} from './core.js'
 
 export function parseRequest({date,from,to},now=Date.now()) {
   const start=Date.parse(date+'T'+from+':00+06:00')
@@ -15,7 +15,7 @@ export function application(name,values,now=Date.now()) {
   return ['আসসালামু আলাইকুম। আমি '+name+'।',
     'নিচের সময়ে একটি বিশেষ ক্লাসের জন্য আবেদন করছি।',
     'তারিখ — '+date,
-    'সময় — '+timeRange(slot,'bn')+' (বাংলাদেশ সময়)',
+    'সময় — '+timeRange(slot,'bn')+' (GMT+6)',
     reason?'কারণ — '+reason:'',
     'সময়টি সম্ভব হলে দয়া করে জানাবেন। ধন্যবাদ।'].filter(Boolean).join('\n')
 }
@@ -32,8 +32,8 @@ const utc=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/
 export function calendar({start,end},now=Date.now()) {
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ClassCue//Class schedule//EN','CALSCALE:GREGORIAN',
     'BEGIN:VEVENT','UID:'+utc(start)+'-'+utc(end)+'@classcue.invalid','DTSTAMP:'+utc(now),
-    'DTSTART:'+utc(start),'DTEND:'+utc(end),'SUMMARY:ClassCue','CLASS:PRIVATE','STATUS:CONFIRMED',
-    'BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT15M','DESCRIPTION:ClassCue','END:VALARM',
+    'DTSTART:'+utc(start),'DTEND:'+utc(end),'SUMMARY:ClassCue (GMT+6)','CLASS:PRIVATE','STATUS:CONFIRMED',
+    'BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT'+REMINDER_MINUTES+'M','DESCRIPTION:ClassCue','END:VALARM',
     'END:VEVENT','END:VCALENDAR',''].join('\r\n')
 }
 export function downloadCalendar(slot) {

@@ -1,3 +1,4 @@
+import { management } from './management.js'
 import { initializeApp } from 'firebase/app'
 import {CHUNK} from '../web/files.js'
 import {
@@ -14,7 +15,7 @@ const studentEmail = id => normalize(id)+'@students.classcue.invalid'
 const stamp = ms => Timestamp.fromMillis(ms)
 const decode = snap => {
   const value = snap.data({serverTimestamps:'estimate'})
-  for(const key of ['start','end','bookedAt','changedAt','createdAt']) {
+  for(const key of ['start','end','bookedAt','changedAt','createdAt','previous']) {
     if (value[key]) value[key] = value[key].toMillis()
   }
   return value
@@ -128,14 +129,22 @@ export function firebaseStore(config, localTest=false, suffix='') {
       throw e
     } finally { await signOut(provision) }
   }
+  const actions=management({db,ref,part:(id,i)=>part(id,i),stamp,serialize,slotFrom,auth})
   const setStatus=(uid,status)=>runTransaction(db,async tx=>{
     tx.update(ref('students',uid),{status})
+    actions.notify(tx,uid,'status')
   })
-  function watch(user,week,receive,fail,expired) {
+  function watch(user,week,receive,fail,expired,historyLimit=24) {
     const teacher=user.role==='tutor'
     const bounds=[where('start','>=',stamp(week)),where('start','<',stamp(week+WEEK))]
     const mine=teacher?[]:[where('uid','==',user.uid)]
+    const floor=stamp(weekOf(Date.now()))
     const sources={
+      requests:query(collection(db,'requests'),...mine,where('start','>=',floor),orderBy('start')),
+      weekAlerts:query(collection(db,'alerts'),...bounds,...mine),
+      changes:query(collection(db,'changes'),...mine,where('changedAt','>=',floor),orderBy('changedAt','desc'),limit(80)),
+      attendance:teacher?query(collection(db,'attendance'),...bounds):
+        query(collection(db,'attendance'),...mine,orderBy('start','desc'),limit(historyLimit)),
       slots:query(collection(db,'slots'),...bounds,...(teacher?[]:[where('everyone','==',true)])),
       grants:query(collection(db,'grants'),...bounds,...mine),
       bookings:query(collection(db,'bookings'),...bounds,...mine)
@@ -154,7 +163,8 @@ export function firebaseStore(config, localTest=false, suffix='') {
         if(entry.slot && !slots.some(s=>s.id===entry.slot.id)) slots.push(entry.slot)
       }
       const documents=publicFiles.concat([...sharedFiles.values()].map(i=>i.file).filter(Boolean)).sort((a,b)=>b.createdAt-a.createdAt)
-      receive({status:results.status||{},students:results.students,slots,bookings:results.bookings,alerts:results.alerts,seenAt:results.seenAt,documents})
+      receive({requests:results.requests,changes:results.changes,attendance:results.attendance,historyLimit,
+        weekAlerts:results.weekAlerts,status:results.status||{},students:results.students,slots,bookings:results.bookings,alerts:results.alerts,seenAt:results.seenAt,documents})
     }
     // One document listener per restricted time in this week. The browser
     // never receives another student's grant, even for the same time.
@@ -196,7 +206,7 @@ export function firebaseStore(config, localTest=false, suffix='') {
     const subscriptions=Object.entries(sources).map(([key,source])=>onSnapshot(source,{includeMetadataChanges:true},snapshot=>{
       // Do not expose a previous student's in-memory cache on account changes.
       if(!active || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return
-      results[key]=snapshot.docs.map(d=>key==='slots'?slotFrom(d):
+      results[key]=snapshot.docs.map(d=>key==='slots'||key==='requests'?slotFrom(d):
         key==='students'?{uid:d.id,...decode(d)}:{slotId:d.id,...decode(d)})
       ready.add(key)
       if(key==='grants' && !teacher) listenGranted(results.grants)
@@ -266,7 +276,7 @@ export function firebaseStore(config, localTest=false, suffix='') {
       for(const entry of sharedFiles.values()) entry.stop()
     }
   }
-  async function saveSlots(slots,originalId) {
+  async function saveSlots(slots,originalId,edition) {
     // All tutor clients touch this document. On a concurrent edit the transaction
     // retries, re-reading the affected days before checking for time conflicts.
     const version=ref('settings','calendar')
@@ -275,11 +285,16 @@ export function firebaseStore(config, localTest=false, suffix='') {
       let oldGrants=[]
       if(originalId) {
         const old=await tx.get(ref('slots',originalId))
+        check(!edition||old.data()?.edition===edition,'স্লটটি বদলেছে। সময়সূচি আবার দেখুন।')
         check(old.exists() && !old.data().count && old.data().start.toMillis()>Date.now(),
           'নিশ্চিত হওয়া বা শুরু হয়ে যাওয়া ক্লাস পরিবর্তন করা যায় না।')
         if(!old.data().everyone) {
           oldGrants=(await getDocsFromServer(query(collection(db,'grants'),where('slotId','==',originalId)))).docs
         }
+      }
+      for(const uid of new Set(slots.flatMap(s=>s.assigned))){
+        const entry=await tx.get(ref('students',uid))
+        check(entry.exists()&&!entry.data().archived,'শিক্ষার্থীর অ্যাকাউন্টটি এখন সক্রিয় নেই।')
       }
       const days=await Promise.all(slots.map(s=>{
         const day=dayOf(s.start)
@@ -302,6 +317,8 @@ export function firebaseStore(config, localTest=false, suffix='') {
     })
   }
   async function reserve(slotId,cancel,comment='') {
+    // A stale student client must never start a cancellation transaction.
+    check(!cancel,'শুধু শিক্ষক এই কাজটি করতে পারেন।')
     const uid=auth.currentUser.uid
     const slotRef=ref('slots',slotId), bookingRef=ref('bookings',slotId)
     await runTransaction(db,async tx=>{
@@ -309,13 +326,11 @@ export function firebaseStore(config, localTest=false, suffix='') {
       check(current.exists(),'স্লটটি আর নেই।')
       // A successful server read already established this user's grant.
       const slot={...slotFrom(current),assigned:[uid]}
-      const mine=cancel && (await tx.get(bookingRef)).data()?.uid===uid
-      checkBooking(slot,uid,mine,cancel)
-      tx.update(slotRef,{count:cancel?0:1})
-      if(cancel) tx.delete(bookingRef)
-      else tx.set(bookingRef,{uid,start:stamp(slot.start),bookedAt:serverTimestamp(),comment:cleanComment(comment)})
+      checkBooking(slot,uid,false,cancel)
+      tx.update(slotRef,{count:1})
+      tx.set(bookingRef,{uid,start:stamp(slot.start),bookedAt:serverTimestamp(),comment:cleanComment(comment)})
       tx.set(ref('alerts',slotId+'_'+uid),{
-        uid,slotId,start:stamp(slot.start),kind:cancel?'cancelled':'booked',changedAt:serverTimestamp()
+        uid,slotId,start:stamp(slot.start),kind:'booked',changedAt:serverTimestamp()
       })
     })
   }
@@ -359,5 +374,6 @@ export function firebaseStore(config, localTest=false, suffix='') {
     batch.delete(file.ref)
     await batch.commit()
   }
-  return {resume,login,logout,addStudent,setStatus,watch,saveSlots,reserve,markRead,contact,upload,download,removeDocument}
+  const {notify,...controls}=actions
+  return {resume,login,logout,addStudent,setStatus,watch,saveSlots,reserve,markRead,contact,upload,download,removeDocument,...controls}
 }

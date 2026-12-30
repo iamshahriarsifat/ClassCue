@@ -10,7 +10,9 @@ rules_version = '2';
 // bookings/{startMs} {uid: string, start: timestamp, bookedAt: timestamp, comment: string}.
 // alerts/{startMs_uid} {uid, slotId, start, changedAt: timestamp, kind: booked|cancelled}.
 // receipts/{uid} {seenAt: timestamp}, private read-through time for the in-app bell.
-// All fields required. A booking document is private and immutable until cancellation.
+// Legacy students have no archived/deleting flags. Only explicit true disables access.
+// requests: private proposals. attendance: a limited per-student record, never a comment.
+// changes: short-lived bell visibility for private account and attendance changes.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAuthenticated() {
@@ -23,10 +25,22 @@ service cloud.firestore {
     function validUid(uid) {
       return uid is string && uid.matches('^[A-Za-z0-9_-]{1,128}$');
     }
+    function archived(uid) {
+      return get(/databases/$(database)/documents/students/$(uid)).data.get('archived',false);
+    }
+    function deleting(uid) {
+      return get(/databases/$(database)/documents/students/$(uid)).data.get('deleting',false);
+    }
+    function revised() {
+      let path=/databases/$(database)/documents/settings/calendar;
+      return getAfter(path).data.revision == (exists(path) ? get(path).data.revision : 0) + 1;
+    }
     function enrolled(role) {
       let uid = request.auth.uid;
       return (role == 'tutor' && get(/databases/$(database)/documents/settings/tutor).data.uid == uid)
-        || (role == 'student' && request.auth.token.email ==
+        || (role == 'student' && !archived(uid)
+          && !get(/databases/$(database)/documents/students/$(uid)).data.get('resetting',false)
+          && request.auth.token.email ==
           get(/databases/$(database)/documents/students/$(uid)).data.id + '@students.classcue.invalid');
     }
     function active(role) {
@@ -60,7 +74,11 @@ service cloud.firestore {
     }
     match /sessions/{uid} {
       // A stale client can observe its own non-sensitive marker to exit the UI.
-      allow get: if isOwner(uid);
+      allow get: if isOwner(uid) || tutor();
+      allow update: if tutor() && !isOwner(uid)
+        && getAfter(/databases/$(database)/documents/students/$(uid)).data.archived == true
+        && !request.resource.data.enabled && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['enabled']);
+      allow delete: if tutor() && !isOwner(uid) && deleting(uid);
       allow create: if isOwner(uid) && validSession(request.resource.data) && newLogin(request.resource.data);
       allow update: if isOwner(uid) && validSession(request.resource.data) && (
         (newLogin(request.resource.data) && request.resource.data.authTime > resource.data.authTime)
@@ -69,6 +87,14 @@ service cloud.firestore {
       );
     }
 
+    // One-use authorization for the offline administrator. No credentials here.
+    match /resetRequests/{uid} {
+      allow get: if tutor();
+      allow create,update: if tutor() && !isOwner(uid) && !archived(uid)
+        && fields(request.resource.data,['tutor','requestedAt'])
+        && request.resource.data.tutor==request.auth.uid && request.resource.data.requestedAt==request.time;
+      allow delete: if tutor();
+    }
     match /settings/tutor {
       allow get: if tutor();
     }
@@ -98,22 +124,30 @@ service cloud.firestore {
     match /students/{uid} {
       allow read: if tutor() || (isOwner(uid) && student());
       allow create: if tutor() && validUid(uid) && !isOwner(uid) && validStudent(request.resource.data);
-      allow update: if tutor() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && validStatus(request.resource.data.status);
+      allow update: if tutor() && (
+          (!resource.data.get('deleting',false)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && validStatus(request.resource.data.status))
+          || (!resource.data.get('deleting',false)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['archived'])
+            && request.resource.data.archived is bool)
+          || (resource.data.get('archived',false)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleting'])
+            && request.resource.data.deleting == true));
+      allow delete: if tutor() && resource.data.get('archived',false) && resource.data.get('deleting',false);
     }
     function validGrant(g, id) {
       let slot = getAfter(/databases/$(database)/documents/slots/$(g.slotId)).data;
       return fields(g,['slotId','uid','start','edition']) && validUid(g.uid)
         && g.slotId is string && g.slotId.matches('^[0-9]{13}$')
         && id == g.slotId + '_' + g.uid && g.start == slot.start && slot.start > request.time
-        && g.edition == slot.edition && !slot.everyone && slot.count == 0;
+        && g.edition == slot.edition && !slot.everyone && (slot.count == 0 || revised());
     }
     match /grants/{id} {
       allow read: if privateRow(resource.data);
       allow create: if tutor() && validGrant(request.resource.data,id);
       allow update: if tutor() && uidUnchanged() && validGrant(request.resource.data,id);
-      allow delete: if tutor() && resource.data.start > request.time
-        && get(/databases/$(database)/documents/slots/$(resource.data.slotId)).data.count == 0;
+      allow delete: if tutor() && (resource.data.start > request.time || deleting(resource.data.uid));
     }
     function allowed(s,id) {
       let grantId = id + '_' + request.auth.uid;
@@ -133,21 +167,32 @@ service cloud.firestore {
     function changeCount(id, before, after) {
       let book = /databases/$(database)/documents/bookings/$(id);
       return allowed(before,id) && after.diff(before).affectedKeys().hasOnly(['count'])
-        && ((before.count == 0 && after.count == 1 && !exists(book)
-              && getAfter(book).data.uid == request.auth.uid)
-          || (before.count == 1 && after.count == 0 && get(book).data.uid == request.auth.uid
-              && !existsAfter(book)));
+        && before.count == 0 && after.count == 1 && !exists(book) && getAfter(book).data.uid == request.auth.uid;
+    }
+    function paired(id,count) {
+      let path = /databases/$(database)/documents/bookings/$(id);
+      return count == 1 ? existsAfter(path) : !existsAfter(path);
+    }
+    function clearDeleted(id) {
+      let b=get(/databases/$(database)/documents/bookings/$(id)).data;
+      return deleting(b.uid) && paired(id,0);
     }
     match /slots/{id} {
       allow get: if tutor() || (student() && visibleWeek(resource.data) && allowed(resource.data,id));
       allow list: if tutor() || (student() && visibleWeek(resource.data) && resource.data.everyone == true);
-      allow create: if tutor() && validSlot(request.resource.data,id) && request.resource.data.count == 0;
+      allow create: if tutor() && validSlot(request.resource.data,id)
+        && (request.resource.data.count == 0 || (revised() && paired(id,1)));
       allow update: if validSlot(request.resource.data,id) && uidNotModified() && (
-        (tutor() && resource.data.count == 0 && request.resource.data.count == 0
-          && request.resource.data.start == resource.data.start)
-        || (student() && changeCount(id,resource.data,request.resource.data))
-      );
-      allow delete: if tutor() && resource.data.start > request.time && resource.data.count == 0;
+        (student() && changeCount(id,resource.data,request.resource.data))
+        || (tutor() && request.resource.data.start == resource.data.start
+          && ((resource.data.count == 0 && request.resource.data.count == 0)
+            || (revised() && paired(id,request.resource.data.count)
+              && (request.resource.data.count != resource.data.count
+                  || request.resource.data.edition != resource.data.edition)))));
+      allow update: if tutor() && resource.data.count == 1 && request.resource.data.count == 0
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count']) && clearDeleted(id);
+      allow delete: if tutor() && ((resource.data.start > request.time && resource.data.count == 0)
+        || (revised() && paired(id,0) && (resource.data.start > request.time || resource.data.count == 0)));
     }
     function validBooking(b, id) {
       let slot = /databases/$(database)/documents/slots/$(id);
@@ -158,17 +203,25 @@ service cloud.firestore {
         && b.start == s.start && s.start > request.time && allowed(s,id)
         && s.count == 0 && getAfter(slot).data.count == 1;
     }
-    function canCancel(id) {
-      let slot = /databases/$(database)/documents/slots/$(id);
-      let s = get(slot).data;
-      return isOwner(resource.data.uid) && s.start > request.time
-        && allowed(s,id) && s.count == 1 && getAfter(slot).data.count == 0;
-    }
     match /bookings/{id} {
       allow read: if privateRow(resource.data);
       allow create: if student() && validBooking(request.resource.data,id) && sent(id,'booked');
-      allow delete: if student() && canCancel(id) && sent(id,'cancelled');
-      // No update permission, including for a tutor or the original student.
+      // A tutor can move or accept a class only with its slot and alert.
+      allow create: if tutor() && revised() && validTeacherBooking(request.resource.data,id);
+      allow delete: if tutor() && revised()
+        && (resource.data.start > request.time || deleting(resource.data.uid))
+        && (!existsAfter(/databases/$(database)/documents/slots/$(id))
+          || getAfter(/databases/$(database)/documents/slots/$(id)).data.count == 0);
+    }
+    function validTeacherBooking(b,id) {
+      let slot=getAfter(/databases/$(database)/documents/slots/$(id)).data;
+      let key=id+'_'+b.uid;
+      let alert=getAfter(/databases/$(database)/documents/alerts/$(key)).data;
+      return fields(b,['uid','start','bookedAt','comment']) && validUid(b.uid)
+        && b.start == slot.start && slot.count == 1 && b.start > request.time
+        && b.bookedAt is timestamp && b.bookedAt <= request.time
+        && b.comment is string && b.comment.size() <= 400
+        && alert.uid == b.uid && alert.kind in ['booked','moved'] && alert.changedAt == request.time;
     }
     function sent(id,kind) {
       let row = id + '_' + request.auth.uid;
@@ -180,15 +233,83 @@ service cloud.firestore {
       return fields(d,['uid','slotId','start','kind','changedAt']) && isOwner(d.uid)
         && d.slotId is string && d.slotId.matches('^[0-9]{13}$') && id == d.slotId + '_' + d.uid
         && d.start is timestamp && d.changedAt == request.time && d.start > request.time
-        && ((d.kind == 'booked' && !exists(book) && getAfter(book).data.uid == d.uid
-              && getAfter(book).data.start == d.start)
-          || (d.kind == 'cancelled' && !existsAfter(book) && get(book).data.uid == d.uid
-              && get(book).data.start == d.start));
+        && d.kind == 'booked' && !exists(book) && getAfter(book).data.uid == d.uid
+        && getAfter(book).data.start == d.start;
     }
     match /alerts/{id} {
       allow read: if privateRow(resource.data);
       allow create: if student() && validAlert(request.resource.data,id);
       allow update: if student() && uidUnchanged() && validAlert(request.resource.data,id);
+      allow create,update: if tutor() && revised() && teacherAlert(request.resource.data,id);
+      allow delete: if tutor() && (deleting(resource.data.uid) || revised());
+    }
+    function teacherAlert(d,id) {
+      let book=/databases/$(database)/documents/bookings/$(d.slotId);
+      return validUid(d.uid) && id == d.slotId+'_'+d.uid && d.changedAt == request.time
+        && d.start > request.time && string(d.start.toMillis()) == d.slotId
+        && ((d.kind == 'cancelled' && !existsAfter(book) && get(book).data.uid == d.uid
+            && d.bookedAt == get(book).data.bookedAt && d.end is timestamp)
+          || (d.kind in ['booked','moved'] && getAfter(book).data.uid == d.uid
+            && getAfter(book).data.start == d.start));
+    }
+    function validProposal(d) {
+      return fields(d,['uid','start','end','note','createdAt','changedAt','state'])
+        && validUid(d.uid) && d.start is timestamp && d.end is timestamp
+        && d.start > request.time && d.end > d.start && d.end <= d.start+duration.value(6,'h')
+        && d.start.toMillis()%60000 == 0 && d.end.toMillis()%60000 == 0
+        && d.start == timestamp.value(d.start.toMillis()) && d.end == timestamp.value(d.end.toMillis())
+        && (d.start+duration.value(6,'h')).date() == (d.end+duration.value(6,'h')).date()
+        && d.note is string && d.note.size() <= 400 && d.changedAt == request.time;
+    }
+    function decision(before,d) {
+      let slotId=string(d.start.toMillis());
+      return before.state == 'pending' && !archived(before.uid)
+        && d.diff(before).affectedKeys().hasOnly(['state','changedAt','start','end'])
+        && d.changedAt == request.time && (
+          (d.state=='suggested' && validProposal(d) && (before.start!=d.start || before.end!=d.end))
+          || (d.start==before.start && d.end==before.end && (d.state=='declined'
+            || (d.state=='accepted' && revised() && d.start>request.time
+              && getAfter(/databases/$(database)/documents/bookings/$(slotId)).data.uid==before.uid
+              && getAfter(/databases/$(database)/documents/slots/$(slotId)).data.end==d.end))));
+    }
+    match /requests/{id} {
+      allow read: if privateRow(resource.data);
+      allow create: if student() && isOwner(request.resource.data.uid)
+        && validProposal(request.resource.data) && request.resource.data.state=='pending'
+        && request.resource.data.createdAt==request.time
+        && id==string(request.resource.data.start.toMillis())+'_'+request.auth.uid;
+      allow update: if tutor() && decision(resource.data,request.resource.data);
+      allow update: if student() && isOwner(resource.data.uid) && resource.data.state=='suggested'
+        && request.resource.data.state=='pending' && resource.data.start>request.time
+        && request.resource.data.changedAt==request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','changedAt']);
+      allow delete: if tutor() && deleting(resource.data.uid);
+    }
+    function attendanceMark(d) {
+      return d.mark in ['attended','missed','cancelled'] && d.changedAt == request.time;
+    }
+    match /attendance/{id} {
+      // Only this minimal mark survives the student week boundary.
+      allow read: if tutor() || (student() && isOwner(resource.data.uid));
+      allow create,update: if tutor() && validAttendance(request.resource.data,id);
+      allow delete: if tutor() && deleting(resource.data.uid);
+    }
+    function validAttendance(d,id) {
+      let slot=get(/databases/$(database)/documents/slots/$(id)).data;
+      return fields(d,['slotId','uid','start','end','mark','changedAt']) && d.slotId == id
+        && d.start==slot.start && d.end==slot.end && d.end<=request.time && attendanceMark(d)
+        && d.uid == get(/databases/$(database)/documents/bookings/$(id)).data.uid;
+    }
+    match /changes/{id} {
+      allow read: if tutor() || (student() && isOwner(resource.data.uid) && visibleWeek({ 'start': resource.data.changedAt }));
+      allow create: if tutor() && validNotice(request.resource.data);
+      allow delete: if tutor() && deleting(resource.data.uid);
+    }
+    function validNotice(d) {
+      return validUid(d.uid) && d.changedAt == request.time && (
+        (fields(d,['uid','kind','changedAt']) && d.kind in ['status','restored'])
+        || (fields(d,['uid','kind','changedAt','start','end','mark']) && d.kind=='attendance'
+          && attendanceMark(d) && d.end<=request.time));
     }
     // Immutable study file metadata contains no recipient list. Up to seven
     // 768 KiB parts, with a shorter last part and a 5 MiB total limit.
@@ -235,6 +356,7 @@ service cloud.firestore {
     match /receipts/{uid} {
       allow get: if isOwner(uid) && (student() || tutor());
       allow create, update: if isOwner(uid) && (student() || tutor()) && validReceipt(request.resource.data);
+      allow delete: if tutor() && deleting(uid);
     }
   }
 }

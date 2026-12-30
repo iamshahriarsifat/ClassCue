@@ -11,6 +11,17 @@ export const count=(n,one,many,bengali)=>digits(n)+t(' '+(n===1?one:many),bengal
 
 // Domain errors stay stable across adapters and can be re-rendered in a different language.
 const messages={
+  'অনুরোধটির উত্তর দেওয়া হয়েছে বা এটি আর নেই।':'This request has already been answered or removed.',
+  'এই সময়ের জন্য ইতিমধ্যে অনুরোধ পাঠানো হয়েছে।':'You have already requested this time.',
+  'ক্লাসটি বদলেছে। সময়সূচি আবার দেখুন।':'This class changed. Check the schedule again.',
+  'ক্লাস শেষ হলে উপস্থিতি দেওয়া যাবে।':'Mark attendance after the class ends.',
+  'আগে শিক্ষার্থীকে আর্কাইভ করুন।':'Archive the student before deleting.',
+  'শিক্ষার্থীর অ্যাকাউন্টটি এখন সক্রিয় নেই।':'This student account is inactive.',
+  'অন্য একটি সময় প্রস্তাব করুন।':'Suggest a different time.',
+  'স্লটটি বদলেছে। সময়সূচি আবার দেখুন।':'This time changed. Check the schedule again.',
+  'অ্যাকাউন্ট মুছতে সমস্যা হয়েছে। আর্কাইভ থেকে আবার চেষ্টা করুন।':'Deletion was interrupted. Retry from Archived.',
+  'উপস্থিতির তথ্য পাওয়া যাচ্ছে না।':'The attendance count is unavailable.',
+  'একটি চলমান ক্লাস পরিবর্তন করা যায় না।':'A class in progress cannot be changed.',
   'শূন্য বা ধনাত্মক পূর্ণসংখ্যা লিখুন অথবা খালি রাখুন।':'Enter a non-negative whole number or leave the field blank.',
   'ফাইলটি খালি অথবা ৫ মিবির বেশি।':'Choose a non-empty file up to 5 MiB.',
   'সঠিক পিডিএফ, ডকএক্স, পিএনজি বা জেপিজি ফাইল বেছে নিন।':'Choose a valid PDF, DOCX, PNG or JPEG file.',

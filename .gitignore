@@ -5,6 +5,9 @@ dist/
 .env*
 firebase-config.json
 test-results/
+tmp/
+output/
+/ClassCue-Student-Guide-*.pdf
 playwright-report/
 .cache/
 *.local

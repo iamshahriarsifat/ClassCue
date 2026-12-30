@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node preview.mjs",
     "start": "node preview.mjs",
+    "reset:student": "node tools/reset-student.mjs",
     "build": "node build.mjs",
     "test": "npm run build && npm run test:ui && npm run test:firebase",
     "test:ui": "node --test test/ui.test.js",
@@ -20,8 +21,10 @@
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
+    "@inquirer/prompts": "^10.0.3",
     "@playwright/test": "^1.66.1",
     "esbuild": "^0.28.2",
+    "firebase-admin": "^14.7.0",
     "firebase-tools": "^16.0.1"
   }
 }

@@ -1,5 +1,17 @@
 {
   "indexes": [
+    {"collectionGroup":"requests","queryScope":"COLLECTION","fields":[
+      {"fieldPath":"uid","order":"ASCENDING"},{"fieldPath":"start","order":"ASCENDING"}
+    ]},
+    {"collectionGroup":"attendance","queryScope":"COLLECTION","fields":[
+      {"fieldPath":"uid","order":"ASCENDING"},{"fieldPath":"start","order":"DESCENDING"}
+    ]},
+    {"collectionGroup":"attendance","queryScope":"COLLECTION","fields":[
+      {"fieldPath":"uid","order":"ASCENDING"},{"fieldPath":"mark","order":"ASCENDING"}
+    ]},
+    {"collectionGroup":"changes","queryScope":"COLLECTION","fields":[
+      {"fieldPath":"uid","order":"ASCENDING"},{"fieldPath":"changedAt","order":"DESCENDING"}
+    ]},
     {"collectionGroup":"materials","queryScope":"COLLECTION","fields":[
       {"fieldPath":"everyone","order":"ASCENDING"},{"fieldPath":"createdAt","order":"DESCENDING"}
     ]},

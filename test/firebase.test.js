@@ -8,6 +8,8 @@ import {getAuth} from 'firebase/auth'
 import {schedule,weekOf,dateInput,DAY,WEEK} from '../web/core.js'
 import {firebaseStore} from '../cloud/firebase.js'
 import {config,setup} from './support.js'
+import {initializeApp as adminApp,deleteApp as closeAdmin} from 'firebase-admin/app'
+import {resetStudent} from '../tools/reset-student.mjs'
 import {cloudBrowser} from './cloud-browser.js'
 
 setLogLevel('silent')
@@ -18,7 +20,7 @@ async function until(fn,what) {
   }
   assert.fail('Timed out waiting for '+what)
 }
-test('ClassCue • isolated Auth + Firestore emulators', {timeout:110000}, async t=>{
+test('ClassCue • isolated Auth + Firestore emulators', {timeout:190000}, async t=>{
   const {env,uid,email,password}=await setup()
   const stops=[]
   t.after(async()=>{
@@ -55,6 +57,10 @@ test('ClassCue • isolated Auth + Firestore emulators', {timeout:110000}, async
   }
   watch('a',a,first);watch('b',b,second);watch('t',teacher,teacherUser)
   const visible=(name,slot)=>views[name]?.slots.find(s=>s.id===slot.id)
+  async function changeClass(slot,action='cancel',target){
+    const entry=(await read(dbT,'bookings/'+slot.id)).data()
+    return teacher.manageClass(slot.id,action,{uid:entry.uid,bookedAt:entry.bookedAt.toMillis()},target)
+  }
   const manual={total:37,completed:4,remaining:89}
   await t.test('lecture status is private, tutor-only, independent and nullable',async()=>{
     await teacher.setStatus(first.uid,manual)
@@ -141,9 +147,10 @@ test('ClassCue • isolated Auth + Firestore emulators', {timeout:110000}, async
     await assert.rejects(b.reserve(restricted.id,false,'private'))
     await a.reserve(restricted.id,false,'only me')
     await assertFails(read(dbB,'bookings/'+restricted.id))
-    await a.reserve(restricted.id,true)
+    await assert.rejects(a.reserve(restricted.id,true))
+    await changeClass(restricted)
   })
-  await t.test('concurrent students, one winner, private comments, protected slot and owner cancellation',async()=>{
+  await t.test('concurrent students, one winner, private comments, protected slot and tutor-only cancellation',async()=>{
     const race=await Promise.allSettled([a.reserve(shared.id,false,'A secret'),b.reserve(shared.id,false,'B secret')])
     assert.equal(race.filter(x=>x.status==='fulfilled').length,1,JSON.stringify(race))
     const wonA=race[0].status==='fulfilled'
@@ -178,14 +185,24 @@ test('ClassCue • isolated Auth + Firestore emulators', {timeout:110000}, async
     await assertFails(deleteDoc(doc(dbT,path)))
     await assertFails(updateDoc(doc(dbT,path),{end:Timestamp.fromMillis(shared.end+60000)}))
     await assert.rejects(teacher.saveSlots([],shared.id))
-    await winner.reserve(shared.id,true)
+    await assert.rejects(winner.reserve(shared.id,true))
+    const legacy=writeBatch(own)
+    legacy.update(doc(own,path),{count:0})
+    legacy.delete(doc(own,book))
+    legacy.set(doc(own,alertPath(owner)),alert(owner,'cancelled'))
+    await assertFails(legacy.commit())
+    await assertFails(deleteDoc(doc(own,book)))
+    await assertFails(updateDoc(doc(own,book),{comment:'changed'}))
+    await assertFails(winner.manageClass(shared.id,'cancel',{uid:owner,bookedAt:winnerRecord.bookedAt.toMillis()}))
+    await changeClass(shared)
     await until(()=>views.t.alerts.some(row=>row.uid===owner&&row.slotId===shared.id&&row.kind==='cancelled'),'live cancellation alert')
     assert.equal((await read(own,alertPath(owner))).data().kind,'cancelled')
     await assertFails(read(other,alertPath(owner)))
     await until(()=>visible('a',shared)?.count===0 && visible('b',shared)?.count===0,'reopened time')
     await loser.reserve(shared.id,false)
     assert.equal((await read(dbT,book)).data().comment,'')
-    await loser.reserve(shared.id,true)
+    await assert.rejects(loser.reserve(shared.id,true))
+    await changeClass(shared)
     assert.deepEqual((await read(dbA,'students/'+first.uid)).data().status,manual)
   })
   await t.test('documents enforce size, role, individual access, integrity, deletion and shared access',async()=>{
@@ -224,6 +241,101 @@ test('ClassCue • isolated Auth + Firestore emulators', {timeout:110000}, async
     await teacher.removeDocument(publicId)
     await until(()=>!views.b.documents.length,'all-student document removed')
   })
+  await t.test('private requests, decisions, rescheduling, cancellation and restricted owner for proposals',async()=>{
+    const [initial]=make('15:00','15:40'),[alternate]=make('16:10','16:45'),[moved]=make('18:00','19:00')
+    const id=initial.id+'_'+first.uid
+    await a.propose(initial,'short private note')
+    await until(()=>views.t.requests.some(r=>r.id===id)&&views.a.requests.length,'request')
+    assert.equal(views.b.requests.length,0)
+    await assertFails(read(dbB,'requests/'+id))
+    await assertFails(list(dbA,'requests'))
+    await assertFails(updateDoc(doc(dbA,'requests/'+id),{state:'accepted',changedAt:serverTimestamp()}))
+    await assert.rejects(a.propose(initial,'duplicate'))
+    await assert.rejects(teacher.respond(id,'suggested',make('10:30','11:30')[0]))
+    await teacher.respond(id,'suggested',alternate)
+    await until(()=>views.a.requests[0]?.state==='suggested','suggested time')
+    await a.respond(id,'resubmit')
+    await teacher.respond(id,'accepted')
+    await until(()=>visible('a',alternate)?.count===1,'accepted time')
+    await assertFails(read(dbB,'slots/'+alternate.id))
+    const one=(await read(dbT,'bookings/'+alternate.id)).data()
+    assert.equal(one.comment,'short private note')
+    await assert.rejects(teacher.respond(id,'accepted'))
+    await assert.rejects(changeClass(alternate,'edit',make('10:35','10:45')[0]))
+    await changeClass(alternate,'edit',moved)
+    await until(()=>visible('a',moved)?.count===1&&!visible('a',alternate)&&views.a.alerts.some(n=>n.kind==='moved'),'move')
+    const kept=(await read(dbA,'bookings/'+moved.id)).data()
+    assert.ok(kept.bookedAt.isEqual(one.bookedAt))
+    assert.equal(kept.comment,one.comment)
+    await assertFails(read(dbB,'bookings/'+moved.id))
+    await changeClass(moved,'edit',make('18:00','18:30')[0])
+    await assert.rejects(teacher.markAttendance(moved.id,'attended'))
+    await changeClass(moved,'delete')
+    await until(()=>!visible('a',moved)&&views.a.alerts.some(n=>n.kind==='cancelled'&&n.slotId===moved.id),'removed time')
+    await b.propose(initial,'other note')
+    await teacher.respond(initial.id+'_'+second.uid,'declined')
+    await until(()=>views.b.requests.some(r=>r.state==='declined'),'declined')
+    await a.propose(shared,'existing shared time')
+    await teacher.respond(shared.id+'_'+first.uid,'accepted')
+    assert.equal((await read(dbB,path)).data().count,1)
+    await changeClass(shared)
+  })
+  await t.test('archive disables access, restore preserves data, permanent removal isolates shared files',async()=>{
+    await newStudent('remove01')
+    const acc=store('Removal'),user=await acc.login('student','remove01',password),other=dbFor('Removal')
+    const [dedicated]=make('19:30','20:00',{everyone:false,assigned:[user.uid]})
+    await teacher.saveSlots([dedicated])
+    await acc.reserve(dedicated.id,false,'remove this')
+    const bytes=new Uint8Array([37,80,68,70,45,49])
+    for(const assigned of [[user.uid],[user.uid,first.uid]]){
+      await teacher.upload({assigned,bytes,name:'note.pdf',size:bytes.length,title:String(assigned.length),everyone:false})
+    }
+    const files=(await list(dbT,'materials')).docs
+    const only=files.find(f=>f.data().title==='1'),both=files.find(f=>f.data().title==='2')
+    await assertFails(updateDoc(doc(other,'students/'+user.uid),{archived:true}))
+    await assert.rejects(teacher.deleteStudent(user.uid))
+    await teacher.archiveStudent(user.uid,true)
+    await assertFails(read(other,path))
+    await assert.rejects(acc.login('student','remove01',password))
+    assert.equal((await read(dbT,'bookings/'+dedicated.id)).data().uid,user.uid)
+    await teacher.archiveStudent(user.uid,false)
+    await acc.login('student','remove01',password)
+    assert.deepEqual(await acc.download(only.id),bytes)
+    await teacher.archiveStudent(user.uid,true)
+    await teacher.deleteStudent(user.uid)
+    for(const name of ['students/'+user.uid,'bookings/'+dedicated.id,'slots/'+dedicated.id,'materials/'+only.id,'materials/'+only.id+'/parts/0','sessions/'+user.uid]){
+      assert.equal((await read(dbT,name)).exists(),false,name)
+    }
+    assert.deepEqual(await a.download(both.id),bytes)
+    await assert.rejects(acc.login('student','remove01',password))
+    await teacher.removeDocument(both.id)
+  })
+  await t.test('tutor approval and private administrator reset invalidate old login and keep status',async()=>{
+    assert.match(process.env.FIRESTORE_EMULATOR_HOST||'',/^127\.0\.0\.1:8080$/)
+    assert.match(process.env.FIREBASE_AUTH_EMULATOR_HOST||'',/^127\.0\.0\.1:9099$/)
+    const admin=adminApp({projectId:config.projectId},'isolated-admin')
+    try{
+      await newStudent('resetsample')
+      const acc=store('BeforeReset'),user=await acc.login('student','resetsample',password)
+      const path='students/'+user.uid
+      await teacher.setStatus(user.uid,manual)
+      const fresh=crypto.randomUUID()
+      await assertFails(acc.authorizeReset(user.uid))
+      await assertFails(read(dbA,'resetRequests/'+user.uid))
+      await assert.rejects(resetStudent(admin,'resetsample',fresh))
+      await teacher.authorizeReset(user.uid)
+      await assert.rejects(resetStudent(admin,'alice',fresh))
+      await resetStudent(admin,'resetsample',fresh)
+      await assertFails(read(dbFor('BeforeReset'),path))
+      await assert.rejects(resetStudent(admin,'resetsample',password))
+      await assert.rejects(acc.login('student','resetsample',password))
+      assert.equal((await acc.login('student','resetsample',fresh)).uid,user.uid)
+      assert.deepEqual((await read(dbFor('BeforeReset'),path)).data().status,manual)
+      await teacher.archiveStudent(user.uid,true)
+      await assertFails(teacher.authorizeReset(user.uid))
+      await teacher.deleteStudent(user.uid)
+    }finally{await closeAdmin(admin)}
+  })
   await t.test('new sign-in displaces old session, server rejects stale access, logout keeps a tombstone',async()=>{
     assert.deepEqual(errors,[])
     const oldAuth=getAuth(getApp('ClassCueFirst'))
@@ -246,8 +358,18 @@ test('ClassCue • isolated Auth + Firestore emulators', {timeout:110000}, async
     await assertFails(stale.commit())
     assert.equal((await latest.resume()).uid,first.uid)
     await latest.reserve(shared.id,false,'recent')
+    await until(()=>visible('t',shared)?.count===1&&views.t.bookings.some(b=>b.slotId===shared.id&&b.uid===first.uid&&b.comment==='recent'),'tutor sees the new session booking')
+    assert.equal((await read(dbT,book)).data().comment,'recent')
     await assertFails(read(old,book))
-    await latest.reserve(shared.id,true)
+    await assert.rejects(latest.reserve(shared.id,true))
+    assert.equal((await read(dbT,path)).data().count,1)
+    assert.equal((await read(dbT,book)).data().comment,'recent')
+    await changeClass(shared)
+    const receipt=(await read(dbT,alertPath(first.uid))).data()
+    assert.equal(receipt.kind,'cancelled')
+    assert.ok(receipt.operationId)
+    assert.equal((await read(dbT,book)).exists(),false)
+    await assert.rejects(teacher.manageClass(shared.id,'cancel',{uid:first.uid,bookedAt:receipt.bookedAt.toMillis()}))
     await latest.logout()
     await assertFails(read(old,path))
     assert.equal((await read(dbB,path)).data().count,0)
@@ -284,6 +406,19 @@ test('ClassCue • isolated Auth + Firestore emulators', {timeout:110000}, async
     stops.push(teacher.watch(teacherUser,floor-WEEK,d=>archive=d,e=>errors.push(e.code),()=>{}))
     await until(()=>archive?.bookings.some(b=>b.comment==='previous week only'),'tutor archive')
     assert.ok(!views.b.alerts.some(a=>a.slotId===id))
+    assert.equal(await teacher.latestArchive(),floor-60000)
+    await assertFails(b.markAttendance(id,'attended'))
+    await teacher.markAttendance(id,'attended')
+    await until(()=>views.b.attendance.some(a=>a.mark==='attended'),'attendance mark')
+    assert.equal(await teacher.attendedCount(uid),1)
+    assert.equal(views.b.status.completed,null)
+    await assertFails(read(dbA,'attendance/'+id))
+    await assertFails(updateDoc(doc(dbB,'attendance/'+id),{mark:'missed'}))
+    assert.ok(!JSON.stringify(views.b.attendance).includes('previous week only'))
+    await teacher.markAttendance(id,'missed')
+    assert.equal(await teacher.attendedCount(uid),0)
+    await teacher.markAttendance(id,'cancelled')
+    assert.equal((await read(dbB,'attendance/'+id)).data().mark,'cancelled')
     assert.deepEqual(errors,[])
   })
   await t.test('browser against Auth + Firestore: login, private class, file and session replacement',async t=>{
