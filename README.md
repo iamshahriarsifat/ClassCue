@@ -13,7 +13,17 @@
   <a href="LICENSE">MIT license</a>
 </p>
 
-শিক্ষক সপ্তাহের সুবিধামতো সময়গুলো প্রকাশ করেন। শিক্ষার্থী নিজের আইডি দিয়ে ঢুকে একটি সময় বেছে নেয়। সময় না মিললে পছন্দের দিন ও সময় জানিয়ে শিক্ষককে অনুরোধ পাঠাতে পারে।
+## Why I built ClassCue
+
+I tutor students one at a time, and I’m a student too. Just because I could teach at 5 on Tuesday didn’t mean I’d be free at 5 the following Tuesday. Every week I had to fit tutoring around my own studies, check when each student was free and keep track of the times I’d already promised someone.
+
+I built ClassCue to solve that problem for myself. Now I put up the times I can teach that week. Each student picks a time that works for them, and it immediately shows up on my schedule. If none of the times work, they can suggest another one.
+
+### যেভাবে শুরু
+
+আমি টিউশন পড়াই, পাশাপাশি আমার নিজেরও পড়াশোনা আছে। এই মঙ্গলবার বিকেল পাঁচটায় পড়াতে পারছি বলে পরের মঙ্গলবারও যে ওই সময়ে পারব, এমন তো না। নিজের পড়ার ফাঁকে কখন সময় পাব, সেই সময়ে কোন শিক্ষার্থী পড়তে পারবে, আবার কাকে কোন সময়টা দিয়ে রেখেছি, সব মিলিয়ে রাখতেই ঝামেলা হতো।
+
+নিজের এই সমস্যাটা মেটাতেই ClassCue বানিয়েছি। এখন সপ্তাহের শুরুতে কখন পড়াতে পারব, সময়গুলো দিয়ে রাখি। শিক্ষার্থীরা যার যার সুবিধামতো সময় বেছে নেয়। আমি আমার সময়সূচি খুললেই দেখি কাকে কখন পড়াব। কারও সময় না মিললে সে নিজেই অন্য একটা সময় প্রস্তাব করতে পারে।
 
 [![Student portal with a weekly schedule, the next class and available times](docs/images/student.png)](docs/images/student.png)
 
