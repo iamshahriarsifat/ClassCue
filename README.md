@@ -8,6 +8,7 @@
 </p>
 <p align="center">
   <a href="https://classcue.web.app/"><strong>Open ClassCue</strong></a> ·
+  <a href="#on-a-phone">Mobile previews</a> ·
   <a href="#try-it-locally">Try the demo</a> ·
   <a href="SETUP.bn.md">বাংলায় সেটআপ</a> ·
   <a href="LICENSE">MIT license</a>
@@ -90,7 +91,11 @@ The demo keeps data in this browser profile. Anyone using the profile can inspec
 
 ### Test and deploy
 
-Install Chrome and JDK 21 or newer, then run the following from the project directory.
+For a quick check, run `npm run test:unit` with Node.js 24. These [tests](test/unit/) run offline with sample data. They cover weekly schedules, private slots, lecture counts, document sharing and calendar reminders.
+
+**দ্রুত পরীক্ষা** · প্রজেক্ট ফোল্ডারে `npm run test:unit` চালান। এই পরীক্ষার জন্য Firebase অ্যাকাউন্ট বা কোনো শিক্ষার্থীর তথ্য লাগবে না।
+
+For the full suite, install Chrome and JDK 21 or newer, then run these commands from the project directory. The suite includes the quick checks, a production build, browser tests and Firebase emulator tests.
 
 ```sh
 npm ci
