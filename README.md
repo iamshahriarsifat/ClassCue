@@ -1,22 +1,62 @@
 <p align="center">
-  <img src="web/study.svg" alt="ClassCue calendar, books and clock" width="320">
+  <a href="https://classcue.web.app/"><img src="web/mark.svg" width="72" alt="ClassCue"></a>
+</p>
+<h1 align="center">ClassCue</h1>
+<p align="center">
+  <strong>A bilingual portal for one-to-one tutoring</strong><br>
+  A tutor shares available times. Each student chooses a class and gets a private reminder.
+</p>
+<p align="center">
+  <a href="https://classcue.web.app/"><strong>Open ClassCue</strong></a> ·
+  <a href="#try-it-locally">Try the demo</a> ·
+  <a href="SETUP.bn.md">বাংলায় সেটআপ</a> ·
+  <a href="LICENSE">MIT license</a>
 </p>
 
-<h1 align="center">ClassCue</h1>
-<p align="center"><strong>ClassCue by অপেক্ষক</strong><br>One-to-one tuition scheduling in Bengali<br>বাংলায় প্রাইভেট টিউশনের সময় বেছে নেওয়া ও বুকিং</p>
-<p align="center"><a href="#run-the-demo">Run locally</a> · <a href="#শিক্ষকের-জন্য">শিক্ষকের জন্য</a> · <a href="#project-status">Project status</a> · <a href="LICENSE">MIT license</a></p>
+শিক্ষক সপ্তাহের সুবিধামতো সময়গুলো প্রকাশ করেন। শিক্ষার্থী নিজের আইডি দিয়ে ঢুকে একটি সময় বেছে নেয়। সময় না মিললে পছন্দের দিন ও সময় জানিয়ে শিক্ষককে অনুরোধ পাঠাতে পারে।
 
-Tutors publish available times. Students choose a slot, leave an optional note and can cancel before class. The weekly calendar uses Dhaka time and runs from Saturday to Friday.
+[![Student portal with a weekly schedule, the next class and available times](docs/images/student.png)](docs/images/student.png)
 
-শিক্ষক কখন পড়াতে পারবেন তা জানিয়ে দেন। শিক্ষার্থী পছন্দের সময় বুক করতে পারেন, চাইলে মন্তব্য লিখতে পারেন। প্রতি স্লটে একজনই বুক করতে পারেন। ক্লাস শুরুর আগে বুকিং বাতিল করা যায়।
+*All screenshots come from the local demo with fictional accounts. The [live portal](https://classcue.web.app/) requires an account from the tutor.*
 
-> **Local demo · লোকাল ডেমো**  
-> The Firebase version is incomplete. Use fictional data only.  
-> Firebase সংস্করণটি এখনও অসম্পূর্ণ। ডেমোতে আসল তথ্য বা পাসওয়ার্ড দেবেন না।
+## A week in ClassCue
 
-## Run the demo
+| | Student | Tutor |
+| --- | --- | --- |
+| **Schedule** | Choose an available time and leave an optional note. | Share times with everyone or selected students. Repeat weekly for up to 12 weeks. |
+| **Requests** | Suggest another date and time. Follow the reply in the bell. | Accept, suggest a different time or decline. |
+| **Classes** | Check the countdown, confirmation and attendance history. | Move or cancel a confirmed class. Mark past classes as attended, missed or cancelled. |
+| **Documents** | Search shared files by title or filename. | Share PDF, DOCX, PNG or JPEG files up to 5 MiB with selected students or the whole class. |
+| **Progress** | See personal totals, completed lectures and remaining lectures. | Set each count independently. Use the attendance count as a suggestion or enter your own. |
 
-Use Node.js 22 or newer and a modern browser. The demo includes its fonts and icons and runs without installing packages or supplying cloud credentials.
+**One time, one student.** When two students choose the same time, a Firestore transaction confirms only one. Other students see the time as unavailable. Only the tutor can move or cancel a confirmed class.
+
+<details>
+<summary><strong>শিক্ষক পোর্টাল দেখুন · বাংলা ও ডার্ক মোড</strong></summary>
+
+[![শিক্ষক পোর্টালে আজকের ক্লাস, খালি সময় আর সপ্তাহের সারাংশ](docs/images/tutor-bn.png)](docs/images/tutor-bn.png)
+
+- **সময়সূচি** থেকে সবার জন্য অথবা নির্দিষ্ট শিক্ষার্থীদের জন্য সময় দিন। ভুল করে খালি স্লট মুছলে **Undo** চাপুন।
+- **শিক্ষার্থী** থেকে আইডি তৈরি করুন ও অগ্রগতি লিখুন। আর্কাইভ করলে লগইন বন্ধ হয়, পুরোনো তথ্য থাকে। **Archived → Restore** থেকে আবার চালু করতে পারবেন। আগের নিশ্চিত ক্লাস প্রয়োজনে আলাদাভাবে বাতিল করুন।
+- **আর্কাইভ** থেকে উপস্থিতি দিন। শনিবার রাত ১২টায় (GMT+6) আগের সপ্তাহের ক্লাস ও মন্তব্য শিক্ষার্থীর তালিকা থেকে সরে যায়। নিজের উপস্থিতির ইতিহাস দেখা যায়।
+
+</details>
+
+## On a phone
+
+| Class reminder | Tutor response | লেকচারের অগ্রগতি |
+| :---: | :---: | :---: |
+| [![Student reminder ten minutes before class](docs/images/reminder.png)](docs/images/reminder.png) | [![Tutor reviewing a time request in dark mode](docs/images/requests.png)](docs/images/requests.png) | [![শিক্ষার্থীর মোট ১২টি লেকচারের ৭টি সম্পন্ন, বাকি ৫টি](docs/images/progress.png)](docs/images/progress.png) |
+
+- **Reminders.** Keep ClassCue open for a reminder **10 minutes before class**. Turn on **Sound** in the bell for a short chime. To use your phone's calendar, import the `.ics` file and check its alert settings. Update that copy yourself if the class changes.
+- **Contact.** WhatsApp opens a chat or a prepared request. The student reviews the message and taps **Send**.
+- **Android.** Open the live portal in Chrome and select **Download for Android**. Follow the install prompt or use **Add to Home screen**. ClassCue needs an internet connection.
+
+**বাংলায় ব্যবহার** · বাংলা বা EN দিয়ে ভাষা বদলান। চাঁদ বা সূর্য চেপে থিম বেছে নিন। সময় দেখানো হয় GMT+6 অনুযায়ী। ক্লাসের ১০ মিনিট আগে রিমাইন্ডার পেতে অ্যাপ খোলা রাখুন। শব্দের জন্য ঘণ্টা থেকে **শব্দ** চালু করুন।
+
+## Try it locally
+
+Use Node.js 24 and a modern browser. The local demo runs without a Firebase account.
 
 ```sh
 git clone https://github.com/iamshahriarsifat/ClassCue.git
@@ -24,55 +64,38 @@ cd ClassCue
 npm start
 ```
 
-Open [127.0.0.1:5173](http://127.0.0.1:5173/). Choose a role and sign in with the prefilled fictional account. Select **লোকাল ডেমো** to see all sample logins or reset the demo.
+Open [the demo](http://127.0.0.1:5173/) in two tabs of the same browser. Choose **Tutor** in one and **Student** in the other. The demo fills in fictional credentials. Publish a time in the first tab, choose it in the second and watch the tutor's bell. Try a third tab with the sample student ID `mim` to check what another student sees.
 
-**ডেমো চালাতে** Node.js ২২ বা পরের সংস্করণ ইনস্টল করে ওপরের কমান্ডগুলো চালান। তারপর [লোকাল ডেমো খুলুন](http://127.0.0.1:5173/)। **শিক্ষক** বা **শিক্ষার্থী** বেছে **লগইন করুন** চাপুন। একই ব্রাউজারের দুটি ট্যাবে দুই ভূমিকায় ডেমো দেখতে পারবেন।
+The demo keeps data in this browser profile. Anyone using the profile can inspect demo data. Use fictional names, notes and files only.
 
-| Role | Demo IDs | Try it |
-| --- | --- | --- |
-| Tutor · শিক্ষক | `tutor` | Add a student, publish a time, review bookings |
-| Student · শিক্ষার্থী | `arif`, `mim`, `nabil`, `tisha` | Book an available time, add a note, cancel before the start |
+## How it works
 
-All sample accounts use the local-only password `demo1234`. Open two tabs in the same browser profile with different accounts to try both roles. The demo stores changes on that browser only.
-
-### Keep student data private
-
-The demo password is intentionally public and works only with the fictional local accounts. The separate cloud client uses Firebase Authentication. Keep real credentials, keys and student records **outside the project folder**, even in local development. Review `git diff --cached` before pushing, even with the exclusions in [`.gitignore`](.gitignore).
-
-আসল পাসওয়ার্ড, ব্যক্তিগত চাবি ও শিক্ষার্থীর তথ্য কখনও প্রজেক্ট ফোল্ডারে রাখবেন না। ডেমোর তথ্য শুধু এই ব্রাউজারে থাকে।
-
-## শিক্ষকের জন্য
-
-১. **শিক্ষক** বেছে লগইন করুন। নতুন আইডি দিতে **শিক্ষার্থী → শিক্ষার্থী যোগ করুন** চাপুন।
-
-২. **সময়সূচি → নতুন স্লট** থেকে তারিখ, শুরুর সময় ও শেষের সময় দিন। একই দিনে একাধিক সময় দিতে প্রতিবার আলাদা স্লট তৈরি করুন।
-
-৩. শুরুতে **সব শিক্ষার্থী** বাছাই করা থাকে। চাইলে **নির্বাচিত শিক্ষার্থী** বেছে নির্দিষ্ট শিক্ষার্থীদের নাম টিক দিন। **কত সপ্তাহ** থেকে প্রয়োজনে একই সময়ের পুনরাবৃত্তি বেছে **স্লট প্রকাশ করুন** চাপুন।
-
-৪. খালি স্লটের **বিস্তারিত** থেকে সময় বদলান বা স্লট মুছুন। বুকিং থাকলে স্লটটি লক থাকে। **বুকিং** পাতায় শিক্ষার্থীর নাম, ক্লাসের সময় ও বুক করার সময় দেখা যায়।
-
-## Project status
-
-**বর্তমান অবস্থা** · লোকাল ডেমো চালানো যায়। Firestore-এর নিরাপত্তা বিধি এখনও লেখা হয়নি। একাধিক ডিভাইসে বুকিং ও ব্যক্তিগত তথ্যের সুরক্ষা যাচাই বাকি আছে। এই সংস্করণটি বাস্তব ক্লাসের জন্য ব্যবহার করবেন না।
-
-| Area | Current scope |
+| Area | Implementation |
 | --- | --- |
-| Local demo | Responsive Bengali interface, student IDs, date and time selection, weekly repeats, single-seat booking and cancellation |
-| Local limits | Web Locks coordinate writes across tabs. Anyone with access to this browser profile can inspect demo storage, including notes. Session changes stay within that browser. |
-| Firebase draft | Separate web entry point, Authentication, Firestore listeners and transactions, index definitions and classic Hosting configuration |
-| Before any deployment | Add and validate Firestore rules. Finish cloud comments and single-device enforcement. Test concurrent bookings, cancellation, privacy and session replacement across devices. |
+| [Interface](web/) | HTML, CSS and JavaScript modules. Local fonts, bilingual labels, light and dark themes, Android web app manifest. |
+| [Live data](cloud/) | Firebase Authentication and Cloud Firestore. Listeners update schedules, documents and notifications. Transactions protect class changes. |
+| [Access rules](firestore.rules) | A new sign-in replaces the earlier session. Access to comments, documents and attendance depends on the signed-in account. |
+| [Build](build.mjs) | esbuild bundles the cloud entry point for classic Firebase Hosting. The production build excludes the local demo. |
+| [Tests](test/) | Playwright exercises mobile and desktop layouts. The Firebase emulators test concurrent bookings, permissions, session changes and account management. |
 
-**Do not deploy this snapshot.** The rules file referenced by `firebase.json` is absent. No backend or hosted site is included. The cloud build targets Firebase Spark and has not been verified against a live project.
+### Test and deploy
 
-## Development
+Install Chrome and JDK 21 or newer, then run the following from the project directory.
 
-- [web/](web/) contains the app, styles, local data adapter and bundled assets.
-- [cloud/](cloud/) contains the experimental Firebase client. The local preview never loads it.
-- `npm run check` checks JavaScript syntax. Automated end-to-end and security tests are pending.
-- `npm ci` installs the locked development dependencies. `npm run build` bundles the experimental cloud client into `dist/` without publishing it.
+```sh
+npm ci
+npm run check
+npm test
+```
 
-## License and credits
+For a separate deployment, follow the [Firebase setup guide in Bangla](SETUP.bn.md). Create your own Firebase project, set up the tutor, publish the Firestore rules and indexes, and wait until the indexes are ready. Run `npm run build` to prepare `dist/` for Hosting. The app is designed for the Spark plan. Database, storage and transfer quotas apply.
 
-ClassCue is available under the [MIT license](LICENSE) © 2026 [iamshahriarsifat](https://github.com/iamshahriarsifat).
+### Private data
 
-The bundled Lucide icons, Manrope and Noto Sans Bengali retain their [third-party notices](web/LICENSES.txt).
+Keep student records, contact numbers, credentials, exports and backups outside the repository. The tutor sets the initial student password. Existing passwords cannot be displayed. A live reset requires tutor approval and the [administrator tool](tools/reset-student.mjs) on an authorized computer.
+
+## Credits
+
+An initiative by [Opekkhok · অপেক্ষক](https://opekkhok.netlify.app/) · [MIT](LICENSE) © 2026 [iamshahriarsifat](https://github.com/iamshahriarsifat)
+
+[Third-party notices](web/LICENSES.txt) cover Lucide, Manrope and Noto Sans Bengali.
